@@ -1,0 +1,1 @@
+# davimag-emulador-mobile
