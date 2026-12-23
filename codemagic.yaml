@@ -1,0 +1,50 @@
+# Build iOS do DAVIMAG no Codemagic (alternativa a fila lenta do GitHub Actions).
+# Espelha o .github/workflows/ios-app.yml: gera o projeto com XcodeGen e
+# compila o app SwiftUI+Metal, sem assinatura, empacotando um IPA para sideload.
+workflows:
+  ios-nativo:
+    name: iOS app (DAVIMAG nativo)
+    instance_type: mac_mini_m2   # se o plano reclamar, troque por mac_mini_m1
+    max_build_duration: 30
+    cloning:
+      submodules: true
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    scripts:
+      - name: Submodulos (garantia)
+        script: git submodule update --init --recursive
+      - name: Instalar XcodeGen
+        script: brew install xcodegen
+      - name: Headers do SDL (config.h do zelda3 usa SDL_keycode.h)
+        script: git clone --depth 1 -b release-2.30.9 https://github.com/libsdl-org/SDL third_party/SDL
+      - name: Gerar projeto Xcode
+        script: cd apps/ios && xcodegen generate
+      - name: Build (sem assinatura)
+        script: |
+          cd apps/ios
+          xcodebuild \
+            -project DavimagZelda3.xcodeproj \
+            -scheme DavimagZelda3 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Empacotar IPA nao assinado
+        script: |
+          set -e
+          cd apps/ios
+          APP=$(find build -name "*.app" -type d | head -1)
+          echo "APP: $APP"
+          rm -rf Payload davimag-zelda3.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r davimag-zelda3.ipa Payload >/dev/null
+          ls -la davimag-zelda3.ipa
+    artifacts:
+      - apps/ios/davimag-zelda3.ipa

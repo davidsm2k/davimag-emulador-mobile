@@ -6,6 +6,8 @@ struct DavimagApp: App {
   var body: some Scene {
     WindowGroup {
       GameView()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
         .ignoresSafeArea()
         .statusBarHidden()
     }
