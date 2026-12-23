@@ -1,0 +1,13 @@
+DAVIMAG — avisos de terceiros
+
+Este projeto e licenciado sob GPL-3.0-or-later.
+
+Componentes de terceiros mantem suas proprias licencas:
+
+- native/cores/zelda3 — Zelda3 (https://github.com/snesrev/zelda3), licenca MIT.
+  Copyright (c) 2022 snesrev, Copyright (c) 2021 elzo_d.
+  Codigo MIT e compativel com GPL-3.0; a licenca MIT original e preservada no submodulo.
+
+Fase 2 (futura): integracao com Madeira (https://github.com/willfaust/Madeira),
+Wine e FEX-Emu — todos sob licencas copyleft (GPL/LGPL). Por isso o projeto
+adota GPL-3.0-or-later desde ja.

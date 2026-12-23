@@ -1,0 +1,33 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Plataformas geradas pelo bootstrap (flutter create) — ver tools/BOOTSTRAP.md
+# (remova estas linhas quando decidir versionar android/ e ios/)
+/android/
+/ios/
+/linux/
+/macos/
+/windows/
+/web/
+
+# Dados de jogos do usuario — NUNCA versionar (sao seus e podem ser grandes)
+*.sfc
+*.smc
+*.iso
+zelda3_assets.dat
+/data/
+/games/
+
+# OS
+.DS_Store
+Thumbs.db
