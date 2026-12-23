@@ -1,46 +1,64 @@
-// Executa antes do main() do zelda3:
-//  - aponta o diretorio de trabalho para a pasta Documents do app;
-//  - redireciona stdout/stderr para Documents/davimag_log.txt (para
-//    conseguirmos ver mensagens e erros fatais no iOS);
-//  - copia o zelda3.ini empacotado se necessario;
-//  - registra diagnostico de startup.
+// Ponte iOS para o zelda3.
+//  - O main() do zelda3 e renomeado para zelda3_game_main() no build (ver workflow).
+//  - O SDL2main (iOS) sobe o UIKit e chama SDL_main(), definido aqui.
+//  - So ENTAO fazemos chdir para Documents (o UIKit ja subiu e nao vai mais
+//    trocar o diretorio), garantindo que o fopen relativo do zelda3 ache
+//    zelda3_assets.dat / zelda3.ini e grave os saves ali.
 #import <Foundation/Foundation.h>
 #include <unistd.h>
 #include <stdio.h>
+#include <string.h>
 
+extern int zelda3_game_main(int argc, char **argv);
+
+static void davimag_docs(char *out, size_t n) {
+  out[0] = 0;
+  NSArray *paths = NSSearchPathForDirectoriesInDomains(
+      NSDocumentDirectory, NSUserDomainMask, YES);
+  if (paths.count) {
+    const char *p = [paths[0] fileSystemRepresentation];
+    strncpy(out, p, n - 1);
+    out[n - 1] = 0;
+  }
+}
+
+// Executa cedo: redireciona logs e copia o ini empacotado se faltar.
 __attribute__((constructor))
-static void davimag_ios_setup(void) {
+static void davimag_early(void) {
   @autoreleasepool {
-    NSArray *paths = NSSearchPathForDirectoriesInDomains(
-        NSDocumentDirectory, NSUserDomainMask, YES);
-    if (paths.count == 0) return;
-    NSString *docs = paths[0];
-    chdir([docs fileSystemRepresentation]);
+    char docs[4096];
+    davimag_docs(docs, sizeof docs);
+    if (!docs[0]) return;
 
-    NSFileManager *fm = [NSFileManager defaultManager];
-
-    NSString *logp = [docs stringByAppendingPathComponent:@"davimag_log.txt"];
-    freopen([logp fileSystemRepresentation], "w", stdout);
-    freopen([logp fileSystemRepresentation], "a", stderr);
+    char logp[4200];
+    snprintf(logp, sizeof logp, "%s/davimag_log.txt", docs);
+    freopen(logp, "w", stdout);
+    freopen(logp, "a", stderr);
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
 
-    NSString *dst = [docs stringByAppendingPathComponent:@"zelda3.ini"];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *dst = [NSString stringWithFormat:@"%s/zelda3.ini", docs];
     if (![fm fileExistsAtPath:dst]) {
       NSString *src = [[NSBundle mainBundle] pathForResource:@"zelda3"
                                                       ofType:@"ini"];
       if (src) [fm copyItemAtPath:src toPath:dst error:nil];
     }
-
-    fprintf(stderr, "[davimag] cwd=%s\n", [docs fileSystemRepresentation]);
-    BOOL hasAssets = [fm fileExistsAtPath:
-        [docs stringByAppendingPathComponent:@"zelda3_assets.dat"]];
-    BOOL hasIni = [fm fileExistsAtPath:dst];
-    fprintf(stderr, "[davimag] assets.dat=%d ini=%d\n",
-            (int)hasAssets, (int)hasIni);
-    NSArray *items = [fm contentsOfDirectoryAtPath:docs error:nil];
-    fprintf(stderr, "[davimag] Documents: %s\n",
-            [[items componentsJoinedByString:@", "] UTF8String]);
-    fprintf(stderr, "[davimag] --- iniciando zelda3 ---\n");
+    fprintf(stderr, "[davimag] docs=%s\n", docs);
   }
+}
+
+// Chamado pelo SDL2main depois do UIKit subir.
+int SDL_main(int argc, char **argv) {
+  char docs[4096];
+  davimag_docs(docs, sizeof docs);
+  if (docs[0]) {
+    int r = chdir(docs);
+    fprintf(stderr, "[davimag] SDL_main chdir(%s)=%d\n", docs, r);
+  }
+  char cwd[4096];
+  if (getcwd(cwd, sizeof cwd))
+    fprintf(stderr, "[davimag] cwd efetivo=%s\n", cwd);
+  fprintf(stderr, "[davimag] chamando zelda3_game_main...\n");
+  return zelda3_game_main(argc, argv);
 }
