@@ -45,5 +45,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: davimag-zelda3-ipa
+          name: davimag-zelda3-SDL-antigo-ipa
           path: davimag-zelda3.ipa
