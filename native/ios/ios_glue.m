@@ -48,8 +48,8 @@ static void davimag_early(void) {
 }
 
 int SDL_main(int argc, char **argv) {
-  // Trava a orientacao em retrato (precisa ser antes do SDL_Init do jogo).
-  SDL_SetHint(SDL_HINT_ORIENTATIONS, "Portrait");
+  // Orientacoes permitidas (antes do SDL_Init): gira com o aparelho.
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
 
   char docs[4096];
   davimag_docs(docs, sizeof docs);
