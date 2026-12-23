@@ -1,0 +1,3 @@
+[submodule "native/cores/zelda3"]
+	path = native/cores/zelda3
+	url = https://github.com/davidsm2k/zelda3.git
