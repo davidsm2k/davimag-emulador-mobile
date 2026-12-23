@@ -17,6 +17,15 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Patch zelda3 para iOS (permitir o remap main -> SDL_main)
+        run: |
+          # No iOS o SDL precisa remapear main()->SDL_main() para rodar o
+          # bootstrap do UIKit. O zelda3 faz "#undef main", o que quebra isso.
+          # Removemos essa linha apenas no build (o submodulo nao e alterado no repo).
+          sed -i '' '/^#undef main/d' native/cores/zelda3/src/main.c
+          echo "--- verificacao (nao deve listar '#undef main') ---"
+          grep -n "undef main\|int main\|SDL_main" native/cores/zelda3/src/main.c | head
+
       - name: Configure (CMake + Xcode, iOS arm64)
         run: >
           cmake -S native/ios -B build-zelda3 -G Xcode
