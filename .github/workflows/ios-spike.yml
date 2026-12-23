@@ -1,0 +1,43 @@
+name: iOS spike (pipeline SDL2)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "native/ios-spike/**"
+      - ".github/workflows/ios-spike.yml"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (CMake + Xcode, iOS arm64)
+        run: >
+          cmake -S native/ios-spike -B build-ios -G Xcode
+          -DCMAKE_SYSTEM_NAME=iOS
+          -DCMAKE_OSX_ARCHITECTURES=arm64
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+
+      - name: Build (sem assinatura)
+        run: >
+          cmake --build build-ios --config Release --
+          -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Empacotar IPA nao assinado
+        run: |
+          set -e
+          APP=$(find build-ios -name "*.app" -type d | head -1)
+          echo "APP encontrado: $APP"
+          rm -rf Payload davimag-ios-spike.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r davimag-ios-spike.ipa Payload >/dev/null
+          ls -la davimag-ios-spike.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: davimag-ios-spike-ipa
+          path: davimag-ios-spike.ipa
