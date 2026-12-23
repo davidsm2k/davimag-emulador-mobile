@@ -2,7 +2,7 @@ name: DavimagZelda3
 options:
   bundleIdPrefix: com.davimag
   deploymentTarget:
-    iOS: "13.0"
+    iOS: "14.0"
   createIntermediateGroups: true
 settings:
   base:
