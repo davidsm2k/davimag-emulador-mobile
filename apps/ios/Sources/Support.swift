@@ -3,11 +3,30 @@ import GameController
 
 var gInput = DmInputState()
 
+// Log em arquivo: redireciona stdout+stderr para Documents/davimag.log,
+// assim capturamos tanto os prints Swift quanto o fprintf(stderr) do C (Die()).
+func dlog(_ s: String) {
+  print("[davimag] \(s)")
+  NSLog("[davimag] %@", s)
+}
+
 enum CoreSetup {
   static func documentsDir() -> String {
     return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
   }
+
+  static func startLogging() {
+    let docs = documentsDir()
+    let logPath = (docs as NSString).appendingPathComponent("davimag.log")
+    logPath.withCString { _ = freopen($0, "w", stdout) }
+    setvbuf(stdout, nil, _IOLBF, 0)
+    dup2(fileno(stdout), fileno(stderr)) // stderr -> mesmo arquivo
+    setvbuf(stderr, nil, _IOLBF, 0)
+    dlog("log iniciado em \(logPath)")
+  }
+
   static func prepare() {
+    startLogging()
     let docs = documentsDir()
     if let src = Bundle.main.path(forResource: "zelda3", ofType: "ini") {
       let dst = (docs as NSString).appendingPathComponent("zelda3.ini")
@@ -17,6 +36,8 @@ enum CoreSetup {
     }
     let saves = (docs as NSString).appendingPathComponent("saves")
     try? FileManager.default.createDirectory(atPath: saves, withIntermediateDirectories: true)
+    let assets = (docs as NSString).appendingPathComponent("zelda3_assets.dat")
+    dlog("prepare: assets presentes=\(FileManager.default.fileExists(atPath: assets))")
     InputController.shared.start()
   }
 }
