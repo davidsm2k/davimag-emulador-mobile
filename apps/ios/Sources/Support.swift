@@ -3,8 +3,6 @@ import GameController
 
 var gInput = DmInputState()
 
-// Log em arquivo: redireciona stdout+stderr para Documents/davimag.log,
-// assim capturamos tanto os prints Swift quanto o fprintf(stderr) do C (Die()).
 func dlog(_ s: String) {
   print("[davimag] \(s)")
   NSLog("[davimag] %@", s)
@@ -20,7 +18,7 @@ enum CoreSetup {
     let logPath = (docs as NSString).appendingPathComponent("davimag.log")
     logPath.withCString { _ = freopen($0, "w", stdout) }
     setvbuf(stdout, nil, _IOLBF, 0)
-    dup2(fileno(stdout), fileno(stderr)) // stderr -> mesmo arquivo
+    dup2(fileno(stdout), fileno(stderr))
     setvbuf(stderr, nil, _IOLBF, 0)
     dlog("log iniciado em \(logPath)")
   }
@@ -44,17 +42,40 @@ enum CoreSetup {
 
 final class InputController {
   static let shared = InputController()
+  private var gotInput = false
+
   func start() {
-    NotificationCenter.default.addObserver(self, selector: #selector(connected(_:)),
-                                           name: .GCControllerDidConnect, object: nil)
-    GCController.controllers().forEach { bind($0) }
+    let nc = NotificationCenter.default
+    nc.addObserver(self, selector: #selector(connected(_:)),
+                   name: .GCControllerDidConnect, object: nil)
+    nc.addObserver(self, selector: #selector(disconnected(_:)),
+                   name: .GCControllerDidDisconnect, object: nil)
+    let existing = GCController.controllers()
+    dlog("controle: \(existing.count) ja conectado(s) no start")
+    existing.forEach { bind($0) }
+    GCController.startWirelessControllerDiscovery(completionHandler: {})
   }
+
   @objc private func connected(_ n: Notification) {
+    dlog("controle: evento DidConnect")
     if let c = n.object as? GCController { bind(c) }
   }
+
+  @objc private func disconnected(_ n: Notification) {
+    dlog("controle: evento DidDisconnect")
+  }
+
   private func bind(_ c: GCController) {
-    guard let gp = c.extendedGamepad else { return }
-    gp.valueChangedHandler = { pad, _ in
+    dlog("controle: bind vendor=\(c.vendorName ?? "?") extended=\(c.extendedGamepad != nil)")
+    guard let gp = c.extendedGamepad else {
+      dlog("controle: SEM extendedGamepad (perfil nao suportado)")
+      return
+    }
+    gp.valueChangedHandler = { [weak self] pad, _ in
+      if self?.gotInput == false {
+        self?.gotInput = true
+        dlog("controle: primeiro input recebido")
+      }
       var s = DmInputState()
       s.up = pad.dpad.up.isPressed ? 1 : 0
       s.down = pad.dpad.down.isPressed ? 1 : 0
