@@ -1,10 +1,6 @@
 // Ponte iOS para o zelda3.
-//  - O main() do zelda3 e renomeado para zelda3_game_main() no build (ver workflow).
-//  - O SDL2main (iOS) sobe o UIKit e chama SDL_main(), definido aqui.
-//  - So ENTAO fazemos chdir para Documents (o UIKit ja subiu e nao vai mais
-//    trocar o diretorio), garantindo que o fopen relativo do zelda3 ache
-//    zelda3_assets.dat / zelda3.ini e grave os saves ali.
 #import <Foundation/Foundation.h>
+#include <SDL.h>
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
@@ -22,7 +18,6 @@ static void davimag_docs(char *out, size_t n) {
   }
 }
 
-// Executa cedo: redireciona logs e copia o ini empacotado se faltar.
 __attribute__((constructor))
 static void davimag_early(void) {
   @autoreleasepool {
@@ -37,28 +32,31 @@ static void davimag_early(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
 
+    // Sempre atualiza o zelda3.ini a partir do bundle, para o config do iOS
+    // (Fullscreen=1 etc.) valer mesmo que ja exista um ini antigo em Documents.
+    // Temporario ate termos ajustes de configuracao dentro do app.
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *dst = [NSString stringWithFormat:@"%s/zelda3.ini", docs];
-    if (![fm fileExistsAtPath:dst]) {
-      NSString *src = [[NSBundle mainBundle] pathForResource:@"zelda3"
-                                                      ofType:@"ini"];
-      if (src) [fm copyItemAtPath:src toPath:dst error:nil];
+    NSString *src = [[NSBundle mainBundle] pathForResource:@"zelda3"
+                                                    ofType:@"ini"];
+    if (src) {
+      [fm removeItemAtPath:dst error:nil];
+      [fm copyItemAtPath:src toPath:dst error:nil];
     }
     fprintf(stderr, "[davimag] docs=%s\n", docs);
   }
 }
 
-// Chamado pelo SDL2main depois do UIKit subir.
 int SDL_main(int argc, char **argv) {
+  // Trava a orientacao em retrato (precisa ser antes do SDL_Init do jogo).
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "Portrait");
+
   char docs[4096];
   davimag_docs(docs, sizeof docs);
   if (docs[0]) {
     int r = chdir(docs);
-    fprintf(stderr, "[davimag] SDL_main chdir(%s)=%d\n", docs, r);
+    fprintf(stderr, "[davimag] chdir(%s)=%d\n", docs, r);
   }
-  char cwd[4096];
-  if (getcwd(cwd, sizeof cwd))
-    fprintf(stderr, "[davimag] cwd efetivo=%s\n", cwd);
   fprintf(stderr, "[davimag] chamando zelda3_game_main...\n");
   return zelda3_game_main(argc, argv);
 }

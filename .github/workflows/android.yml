@@ -1,39 +1,35 @@
-name: Android build
+name: Android build (Flutter shell)
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
-  pull_request:
-  workflow_dispatch:
+    paths:
+      - "lib/**"
+      - "pubspec.yaml"
+      - "analysis_options.yaml"
+      - ".github/workflows/android.yml"
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-
       - name: Bootstrap platform folders
         run: |
           flutter create --platforms=android --org com.davimag --project-name davimag_emulador .
           git checkout -- lib pubspec.yaml analysis_options.yaml || true
-
       - name: Pub get
         run: flutter pub get
-
       - name: Build debug APK
         run: flutter build apk --debug
-
       - uses: actions/upload-artifact@v4
         with:
           name: davimag-android-debug-apk
