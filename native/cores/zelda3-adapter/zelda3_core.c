@@ -61,9 +61,13 @@ int dm_core_init(const char *data_dir) {
   g_wanted_zelda_features = g_config.features0;
   g_snes_width  = (g_config.extended_aspect_ratio * 2 + 256);
   g_snes_height = (g_config.extend_y ? 240 : 224);
+  // NOTA: o host desenha um framebuffer de tamanho fixo (g_snes_width x
+  // g_snes_height). O flag 4x4Mode7 faz o PpuGetCurrentRenderScale retornar 4
+  // em cenas de modo 7, exigindo um buffer 4x maior e variavel por quadro;
+  // como ainda nao tratamos escala dinamica no host, ele fica DESLIGADO aqui
+  // para a saida ser sempre 256x224. (TODO: suportar escala 4x do modo 7.)
   g_ppu_render_flags =
       g_config.new_renderer     * kPpuRenderFlags_NewRenderer |
-      g_config.enhanced_mode7   * kPpuRenderFlags_4x4Mode7 |
       g_config.extend_y         * kPpuRenderFlags_Height240 |
       g_config.no_sprite_limits * kPpuRenderFlags_NoSpriteLimits;
   ZeldaReadSram();
