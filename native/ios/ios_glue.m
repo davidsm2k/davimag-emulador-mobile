@@ -49,7 +49,7 @@ static void davimag_early(void) {
 
 int SDL_main(int argc, char **argv) {
   // Orientacoes permitidas (antes do SDL_Init): gira com o aparelho.
-  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
   char docs[4096];
   davimag_docs(docs, sizeof docs);
