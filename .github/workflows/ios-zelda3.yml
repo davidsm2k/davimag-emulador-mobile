@@ -2,12 +2,6 @@ name: iOS zelda3
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths:
-      - "native/ios/**"
-      - "native/cores/**"
-      - ".github/workflows/ios-zelda3.yml"
 
 jobs:
   build:

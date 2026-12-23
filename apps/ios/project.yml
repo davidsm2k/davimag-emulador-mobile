@@ -1,0 +1,40 @@
+name: DavimagZelda3
+options:
+  bundleIdPrefix: com.davimag
+  deploymentTarget:
+    iOS: "13.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.davimag.zelda3
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SWIFT_VERSION: "5.0"
+    SWIFT_OBJC_BRIDGING_HEADER: "Sources/Bridging-Header.h"
+    GCC_PREPROCESSOR_DEFINITIONS: "SYSTEM_VOLUME_MIXER_AVAILABLE=0 $(inherited)"
+    HEADER_SEARCH_PATHS:
+      - "$(SRCROOT)/../../native/core-abi"
+      - "$(SRCROOT)/../../native/cores/zelda3"
+      - "$(SRCROOT)/../../third_party/SDL/include"
+    INFOPLIST_FILE: "Info.plist"
+targets:
+  DavimagZelda3:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+        buildPhase: resources
+      - path: ../../native/cores/zelda3/src
+        excludes:
+          - "main.c"
+          - "opengl.c"
+          - "glsl_shader.c"
+          - "platform"
+      - path: ../../native/cores/zelda3/snes
+      - path: ../../native/cores/zelda3/third_party/opus-1.3.1-stripped
+        includes:
+          - "opus_decoder_amalgam.c"
+      - path: ../../native/cores/zelda3-adapter

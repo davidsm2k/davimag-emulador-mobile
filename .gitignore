@@ -27,7 +27,11 @@ pubspec.lock
 zelda3_assets.dat
 /data/
 /games/
+/game-data/
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Clonado no CI (headers do SDL)
+/third_party/

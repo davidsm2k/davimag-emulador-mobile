@@ -1,0 +1,107 @@
+// Adaptador zelda3 -> core-abi (DAVIMAG). Substitui o main.c do zelda3:
+// chama a API publica da emulacao (ZeldaInitialize/RunFrame/DrawPpuFrame/
+// RenderAudio) e fornece os simbolos que o main.c normalmente define.
+// NAO compila main.c/opengl.c/glsl_shader.c.
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include "core.h"
+#include "src/types.h"
+#include "src/config.h"
+#include "src/assets.h"
+#include "src/zelda_rtl.h"
+#include "src/util.h"
+#include "src/audio.h"
+#include "snes/ppu.h"
+
+// --- Globais e funcoes normalmente fornecidos por main.c ---
+int g_snes_width = 256;
+int g_snes_height = 224;
+uint32 g_ppu_render_flags = 0;
+const uint8 *g_asset_ptrs[kNumberOfAssets];
+uint32 g_asset_sizes[kNumberOfAssets];
+
+void Die(const char *error) {
+  fprintf(stderr, "[zelda3] %s\n", error ? error : "erro fatal");
+  exit(1);
+}
+// Sem thread de audio separada no host (render de audio e feito no mesmo
+// passo do quadro), entao os locks do APU sao no-op aqui.
+void ZeldaApuLock(void) {}
+void ZeldaApuUnlock(void) {}
+
+static uint16 s_input = 0;
+
+static int adapter_load_assets(void) {
+  size_t length = 0;
+  uint8 *data = ReadWholeFile("zelda3_assets.dat", &length);
+  if (!data) return -1;
+  static const char kAssetsSig[] = { kAssets_Sig };
+  if (length < 16 + 32 + 32 + 8 + kNumberOfAssets * 4 ||
+      memcmp(data, kAssetsSig, 48) != 0 ||
+      *(uint32 *)(data + 80) != kNumberOfAssets)
+    return -2;
+  uint32 offset = 88 + kNumberOfAssets * 4 + *(uint32 *)(data + 84);
+  for (size_t i = 0; i < kNumberOfAssets; i++) {
+    uint32 size = *(uint32 *)(data + 88 + i * 4);
+    offset = (offset + 3) & ~3u;
+    g_asset_sizes[i] = size;
+    g_asset_ptrs[i] = data + offset;
+    offset += size;
+  }
+  return 0;
+}
+
+int dm_core_init(const char *data_dir) {
+  if (data_dir && *data_dir) { if (chdir(data_dir) != 0) return -10; }
+  ParseConfigFile(NULL);
+  if (adapter_load_assets() != 0) return -1;
+  ZeldaInitialize();
+  g_wanted_zelda_features = g_config.features0;
+  g_snes_width  = (g_config.extended_aspect_ratio * 2 + 256);
+  g_snes_height = (g_config.extend_y ? 240 : 224);
+  g_ppu_render_flags =
+      g_config.new_renderer     * kPpuRenderFlags_NewRenderer |
+      g_config.enhanced_mode7   * kPpuRenderFlags_4x4Mode7 |
+      g_config.extend_y         * kPpuRenderFlags_Height240 |
+      g_config.no_sprite_limits * kPpuRenderFlags_NoSpriteLimits;
+  ZeldaReadSram();
+  return 0;
+}
+
+void dm_core_info(DmCoreInfo *o) { o->id = "zelda3"; o->name = "The Legend of Zelda: A Link to the Past"; }
+
+void dm_core_framebuffer_desc(DmFramebufferDesc *o) {
+  o->width = g_snes_width; o->height = g_snes_height; o->format = DM_PIXELFORMAT_ARGB8888;
+}
+
+void dm_core_set_input(const DmInputState *in) {
+  uint16 m = 0;
+  if (in->a) m |= kJoypadL_A; if (in->x) m |= kJoypadL_X;
+  if (in->l) m |= kJoypadL_L; if (in->r) m |= kJoypadL_R;
+  if (in->b) m |= (uint16)(kJoypadH_B << 8); if (in->y) m |= (uint16)(kJoypadH_Y << 8);
+  if (in->select) m |= (uint16)(kJoypadH_Select << 8); if (in->start) m |= (uint16)(kJoypadH_Start << 8);
+  if (in->up) m |= (uint16)(kJoypadH_Up << 8); if (in->down) m |= (uint16)(kJoypadH_Down << 8);
+  if (in->left) m |= (uint16)(kJoypadH_Left << 8); if (in->right) m |= (uint16)(kJoypadH_Right << 8);
+  s_input = m;
+}
+
+int dm_core_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
+  ZeldaRunFrame((int)s_input);
+  ZeldaDrawPpuFrame((uint8 *)pixels, (size_t)pitch, g_ppu_render_flags);
+  if (audio) {
+    enum { kChannels = 2, kFrames = 735 };
+    static int16 tmp[kFrames * kChannels];
+    ZeldaRenderAudio(tmp, kFrames, kChannels);
+    audio(user, tmp, kFrames);
+  }
+  return 0;
+}
+
+void dm_core_deinit(void) { ZeldaWriteSram(); }
+
+// Helper do main.c usado por varios modulos (load_gfx, messaging, ...).
+MemBlk FindInAssetArray(int asset, int idx) {
+  return FindIndexInMemblk((MemBlk){ g_asset_ptrs[asset], g_asset_sizes[asset] }, idx);
+}
