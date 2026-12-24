@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Tela cheia do jogo: framebuffer do nucleo (via GameView/Metal) forcando
-// PAISAGEM, com controles de toque opcionais. Input fisico (Xbox) tambem
-// funciona pelo InputController.
+// Tela cheia do jogo: framebuffer do nucleo (via GameView/Metal) em PAISAGEM,
+// com controles de toque opcionais. O controle fisico passa a alimentar o jogo
+// (gMenuMode=false). Ao sair, volta a navegar o menu.
 struct GameHostView: View {
   @EnvironmentObject var settings: AppSettings
   let coreId: String
@@ -34,11 +34,14 @@ struct GameHostView: View {
     .statusBarHidden()
     .onAppear {
       gTouch = DmInputState(); gPad = DmInputState(); recomputeInput()
-      OrientationGate.game()
+      gMenuMode = false
+      OrientationGate.game(menuMode: settings.orientationMode)
     }
     .onDisappear {
-      gTouch = DmInputState(); recomputeInput()
-      OrientationGate.menu(landscape: settings.menuLandscape)
+      gTouch = DmInputState(); gPad = DmInputState(); recomputeInput()
+      gMenuMode = true
+      InputController.shared.resetEdges()
+      OrientationGate.apply(mode: settings.orientationMode)
     }
   }
 }

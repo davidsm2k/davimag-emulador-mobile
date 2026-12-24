@@ -75,6 +75,8 @@ struct HeroBanner: View {
   let game: GameEntry
   var play: () -> Void
   var details: () -> Void
+  var playFocused: Bool = false
+  var detailsFocused: Bool = false
   var body: some View {
     let p = Palette.current(cs)
     ZStack(alignment: .bottomLeading) {
@@ -91,6 +93,7 @@ struct HeroBanner: View {
               .padding(.horizontal, 20).padding(.vertical, 11)
               .background(Color.white).foregroundColor(.black).clipShape(RoundedRectangle(cornerRadius: 13))
           }.opacity(game.ready ? 1 : 0.45).disabled(!game.ready)
+          .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(playFocused ? 1 : 0), lineWidth: 3))
           Button(action: details) {
             Text("Detalhes").font(.system(size: 15, weight: .bold))
               .padding(.horizontal, 18).padding(.vertical, 11)
@@ -98,6 +101,7 @@ struct HeroBanner: View {
               .overlay(RoundedRectangle(cornerRadius: 13).stroke(p.stroke2, lineWidth: 1))
               .clipShape(RoundedRectangle(cornerRadius: 13))
           }
+          .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(detailsFocused ? 1 : 0), lineWidth: 3))
         }.padding(.top, 10)
       }.padding(18)
     }

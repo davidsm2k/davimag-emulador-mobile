@@ -1,12 +1,12 @@
 import Foundation
 import GameController
 
-// Estado de input lido pelo Renderer a cada quadro. E a combinacao (OR) do
-// controle fisico (gPad) com os controles de toque (gTouch), para os dois
-// coexistirem como num console.
+// Input combinado lido pelo Renderer durante o jogo (controle + toque).
 var gInput = DmInputState()
 var gPad = DmInputState()
 var gTouch = DmInputState()
+// true = estamos no menu (controle navega a interface); false = dentro do jogo.
+var gMenuMode = true
 
 func recomputeInput() {
   var s = DmInputState()
@@ -65,6 +65,11 @@ enum CoreSetup {
 final class InputController {
   static let shared = InputController()
   private var gotInput = false
+  private var prev = DmInputState()
+
+  // Zera a deteccao de borda ao voltar do jogo para o menu (evita acionar
+  // navegacao por um botao que ainda estava pressionado).
+  func resetEdges() { prev = DmInputState() }
 
   func start() {
     let nc = NotificationCenter.default
@@ -96,18 +101,16 @@ final class InputController {
       return
     }
     gp.valueChangedHandler = { [weak self] pad, _ in
-      if self?.gotInput == false {
-        self?.gotInput = true
-        dlog("controle: primeiro input recebido")
-      }
+      guard let self = self else { return }
+      if !self.gotInput { self.gotInput = true; dlog("controle: primeiro input recebido") }
+
       var s = DmInputState()
-      // D-pad + analogico esquerdo (como num console)
       let lx = pad.leftThumbstick.xAxis.value
       let ly = pad.leftThumbstick.yAxis.value
-      s.up    = (pad.dpad.up.isPressed    || ly >  0.4) ? 1 : 0
-      s.down  = (pad.dpad.down.isPressed  || ly < -0.4) ? 1 : 0
-      s.left  = (pad.dpad.left.isPressed  || lx < -0.4) ? 1 : 0
-      s.right = (pad.dpad.right.isPressed || lx >  0.4) ? 1 : 0
+      s.up    = (pad.dpad.up.isPressed    || ly >  0.5) ? 1 : 0
+      s.down  = (pad.dpad.down.isPressed  || ly < -0.5) ? 1 : 0
+      s.left  = (pad.dpad.left.isPressed  || lx < -0.5) ? 1 : 0
+      s.right = (pad.dpad.right.isPressed || lx >  0.5) ? 1 : 0
       s.a = pad.buttonA.isPressed ? 1 : 0
       s.b = pad.buttonB.isPressed ? 1 : 0
       s.x = pad.buttonX.isPressed ? 1 : 0
@@ -116,8 +119,29 @@ final class InputController {
       s.r = pad.rightShoulder.isPressed ? 1 : 0
       s.start  = pad.buttonMenu.isPressed ? 1 : 0
       s.select = (pad.buttonOptions?.isPressed ?? false) ? 1 : 0
-      gPad = s
-      recomputeInput()
+
+      if gMenuMode {
+        // No menu: converte em eventos de borda e navega a interface.
+        let p = self.prev
+        let up = s.up == 1 && p.up == 0
+        let down = s.down == 1 && p.down == 0
+        let left = s.left == 1 && p.left == 0
+        let right = s.right == 1 && p.right == 0
+        let confirm = (s.a == 1 && p.a == 0) || (s.start == 1 && p.start == 0)
+        let cancel = s.b == 1 && p.b == 0
+        self.prev = s
+        if up || down || left || right || confirm || cancel {
+          DispatchQueue.main.async {
+            MenuNav.shared.handle(up: up, down: down, left: left, right: right,
+                                  confirm: confirm, cancel: cancel)
+          }
+        }
+      } else {
+        // No jogo: alimenta o input do nucleo.
+        self.prev = s
+        gPad = s
+        recomputeInput()
+      }
     }
   }
 }

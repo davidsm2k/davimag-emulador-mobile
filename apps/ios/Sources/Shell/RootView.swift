@@ -5,6 +5,7 @@ struct IdWrap: Identifiable { let id: String; init(_ i: String) { id = i } }
 struct RootView: View {
   @EnvironmentObject var settings: AppSettings
   @EnvironmentObject var library: LibraryModel
+  @ObservedObject private var nav = MenuNav.shared
   @State private var detailId: String? = nil
   @State private var playing: IdWrap? = nil
   @State private var showSettings = false
@@ -31,7 +32,12 @@ struct RootView: View {
     .preferredColorScheme(settings.isDark ? .dark : .light)
     .onAppear {
       library.reload()
-      OrientationGate.menu(landscape: settings.menuLandscape)
+      gMenuMode = true
+      OrientationGate.apply(mode: settings.orientationMode)
+    }
+    .onChange(of: nav.backTick) { _ in
+      if detailId != nil { detailId = nil }
+      else if showSettings { showSettings = false }
     }
   }
 
