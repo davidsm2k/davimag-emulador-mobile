@@ -1,6 +1,7 @@
 import MetalKit
 
 final class Renderer: NSObject, MTKViewDelegate {
+  var dataDir: String = ""
   private var device: MTLDevice!
   private var queue: MTLCommandQueue?
   private var pipeline: MTLRenderPipelineState?
@@ -16,22 +17,17 @@ final class Renderer: NSObject, MTKViewDelegate {
 
   func setup(view: MTKView) {
     dlog("setup: inicio")
-    guard let dev = view.device ?? MTLCreateSystemDefaultDevice() else {
-      dlog("setup: SEM MTLDevice"); return
-    }
-    device = dev
-    view.device = dev
+    guard let dev = view.device ?? MTLCreateSystemDefaultDevice() else { dlog("setup: SEM MTLDevice"); return }
+    device = dev; view.device = dev
     guard let q = device.makeCommandQueue() else { dlog("setup: sem commandQueue"); return }
     queue = q
 
-    let docs = CoreSetup.documentsDir()
+    let docs = dataDir.isEmpty ? CoreSetup.documentsDir() : dataDir
     let r = docs.withCString { dm_core_init($0) }
     dlog("setup: dm_core_init => \(r)")
     if r == 0 {
-      var d = DmFramebufferDesc()
-      dm_core_framebuffer_desc(&d)
-      coreW = Int(d.width); coreH = Int(d.height)
-      started = true
+      var d = DmFramebufferDesc(); dm_core_framebuffer_desc(&d)
+      coreW = Int(d.width); coreH = Int(d.height); started = true
     }
     if coreW <= 0 { coreW = 256 }
     if coreH <= 0 { coreH = 224 }
@@ -42,41 +38,35 @@ final class Renderer: NSObject, MTKViewDelegate {
     buffer = malloc(bytes)
     if let b = buffer { memset(b, 0, bytes) } else { dlog("setup: malloc falhou") }
 
-    let td = MTLTextureDescriptor.texture2DDescriptor(
-      pixelFormat: .bgra8Unorm, width: coreW, height: coreH, mipmapped: false)
-    td.usage = [.shaderRead]
-    td.storageMode = .shared
+    let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: coreW, height: coreH, mipmapped: false)
+    td.usage = [.shaderRead]; td.storageMode = .shared
     texture = device.makeTexture(descriptor: td)
     if texture == nil { dlog("setup: makeTexture nil") }
 
-    // quad que cobre todo o NDC; o aspect-fit e feito por setViewport (em pixels)
     let verts: [Float] = [-1, 1, 0, 0,  -1, -1, 0, 1,  1, 1, 1, 0,  1, -1, 1, 1]
-    vbuf = device.makeBuffer(length: MemoryLayout<Float>.stride * verts.count,
-                             options: .storageModeShared)
-    if let v = vbuf { memcpy(v.contents(), verts, MemoryLayout<Float>.stride * verts.count) }
-    else { dlog("setup: makeBuffer nil") }
+    vbuf = device.makeBuffer(length: MemoryLayout<Float>.stride * verts.count, options: .storageModeShared)
+    if let v = vbuf { memcpy(v.contents(), verts, MemoryLayout<Float>.stride * verts.count) } else { dlog("setup: makeBuffer nil") }
 
     guard let lib = device.makeDefaultLibrary() else { dlog("setup: makeDefaultLibrary nil"); return }
-    guard let vf = lib.makeFunction(name: "v_main"),
-          let ff = lib.makeFunction(name: "f_main") else {
-      dlog("setup: funcoes de shader ausentes"); return
-    }
+    guard let vf = lib.makeFunction(name: "v_main"), let ff = lib.makeFunction(name: "f_main") else { dlog("setup: funcoes de shader ausentes"); return }
     let desc = MTLRenderPipelineDescriptor()
-    desc.vertexFunction = vf
-    desc.fragmentFunction = ff
+    desc.vertexFunction = vf; desc.fragmentFunction = ff
     desc.colorAttachments[0].pixelFormat = view.colorPixelFormat
-    do { pipeline = try device.makeRenderPipelineState(descriptor: desc) }
-    catch { dlog("setup: pipeline erro \(error)"); return }
+    do { pipeline = try device.makeRenderPipelineState(descriptor: desc) } catch { dlog("setup: pipeline erro \(error)"); return }
 
     ready = (pipeline != nil && texture != nil && vbuf != nil && buffer != nil)
     dlog("setup: ready=\(ready)")
   }
 
+  func teardown() {
+    if started { dm_core_deinit(); started = false; dlog("teardown: core encerrado") }
+    if let b = buffer { free(b); buffer = nil }
+  }
+
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
   func draw(in view: MTKView) {
-    guard let rpd = view.currentRenderPassDescriptor,
-          let drawable = view.currentDrawable,
+    guard let rpd = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
           let cb = queue?.makeCommandBuffer() else { return }
     rpd.colorAttachments[0].loadAction = .clear
 
@@ -91,18 +81,13 @@ final class Renderer: NSObject, MTKViewDelegate {
       var inp = gInput
       dm_core_set_input(&inp)
       _ = dm_core_run_frame(buffer, Int32(pitch), nil, nil)
-      texture.replace(region: MTLRegionMake2D(0, 0, coreW, coreH),
-                      mipmapLevel: 0, withBytes: buffer, bytesPerRow: pitch)
+      texture.replace(region: MTLRegionMake2D(0, 0, coreW, coreH), mipmapLevel: 0, withBytes: buffer, bytesPerRow: pitch)
     }
 
     let dw = Double(view.drawableSize.width), dh = Double(view.drawableSize.height)
-    if !logged {
-      logged = true
-      dlog("draw: drawable \(Int(dw))x\(Int(dh)) bounds \(Int(view.bounds.width))x\(Int(view.bounds.height))")
-    }
+    if !logged { logged = true; dlog("draw: drawable \(Int(dw))x\(Int(dh)) bounds \(Int(view.bounds.width))x\(Int(view.bounds.height))") }
     guard dw > 0, dh > 0 else { cb.commit(); return }
 
-    // Aspect-fit centralizado, em PIXELS, via viewport (nao erra o centro).
     let ar = Double(coreW) / Double(coreH)
     var vw = dw, vh = dw / ar
     if vh > dh { vh = dh; vw = dh * ar }
@@ -115,7 +100,6 @@ final class Renderer: NSObject, MTKViewDelegate {
     enc.setFragmentTexture(texture, index: 0)
     enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     enc.endEncoding()
-    cb.present(drawable)
-    cb.commit()
+    cb.present(drawable); cb.commit()
   }
 }

@@ -1,15 +1,17 @@
 import SwiftUI
 
 @main
-struct DavimagApp: App {
+struct DaveGamesApp: App {
+  @StateObject private var settings = AppSettings()
+  @StateObject private var library = LibraryModel()
+
   init() { CoreSetup.prepare() }
+
   var body: some Scene {
     WindowGroup {
-      GameView()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
-        .ignoresSafeArea()
-        .statusBarHidden()
+      RootView()
+        .environmentObject(settings)
+        .environmentObject(library)
     }
   }
 }

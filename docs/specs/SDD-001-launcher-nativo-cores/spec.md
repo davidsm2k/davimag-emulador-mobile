@@ -1,3 +1,5 @@
+> **STATUS: SUPERSEDED por SDD-002-davegames-console-nativo (2026-12-24).** Mantida como histórico; não usar para implementação.
+
 # Feature Specification: Launcher nativo com cores de jogos (DAVIMAG)
 
 **Feature Branch**: `SDD-001-launcher-nativo-cores`

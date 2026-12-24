@@ -2,18 +2,29 @@ import SwiftUI
 import MetalKit
 
 struct GameView: UIViewRepresentable {
+  let dataDir: String
+
   func makeCoordinator() -> Renderer { Renderer() }
+
   func makeUIView(context: Context) -> MTKView {
     let v = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
     v.colorPixelFormat = .bgra8Unorm
     v.preferredFramesPerSecond = 60
-    v.autoResizeDrawable = true          // drawableSize acompanha o bounds
+    v.autoResizeDrawable = true
     v.framebufferOnly = true
     v.isOpaque = true
-    v.contentScaleFactor = UIScreen.main.scale  // pixels fisicos
+    v.contentScaleFactor = UIScreen.main.scale
     v.delegate = context.coordinator
+    context.coordinator.dataDir = dataDir
     context.coordinator.setup(view: v)
     return v
   }
+
   func updateUIView(_ uiView: MTKView, context: Context) {}
+
+  static func dismantleUIView(_ uiView: MTKView, coordinator: Renderer) {
+    uiView.isPaused = true
+    uiView.delegate = nil
+    coordinator.teardown()
+  }
 }
