@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Tela cheia do jogo: desenha o framebuffer do nucleo (via GameView/Metal)
-// e um botao Sair. Input fisico (Xbox) ja funciona pelo InputController.
+// forcando PAISAGEM. Input fisico (Xbox) ja funciona pelo InputController.
 // (Controles de toque = US2, proximo marco.)
 struct GameHostView: View {
   let coreId: String
@@ -24,6 +24,9 @@ struct GameHostView: View {
         }.padding(.top, 14).padding(.leading, 14)
         Spacer()
       }
-    }.statusBarHidden()
+    }
+    .statusBarHidden()
+    .onAppear { OrientationGate.lockLandscape() }
+    .onDisappear { OrientationGate.unlock() }
   }
 }
