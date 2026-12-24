@@ -23,12 +23,16 @@ struct RootView: View {
     .animation(.easeInOut(duration: 0.25), value: detailId)
     .fullScreenCover(item: $playing, onDismiss: { library.reload() }) { wrap in
       GameHostView(coreId: wrap.id, dataDir: library.dataDir, exit: { playing = nil })
+        .environmentObject(settings)
     }
     .sheet(isPresented: $showSettings) {
       SettingsView(close: { showSettings = false }).environmentObject(settings)
     }
     .preferredColorScheme(settings.isDark ? .dark : .light)
-    .onAppear { library.reload() }
+    .onAppear {
+      library.reload()
+      OrientationGate.menu(landscape: settings.menuLandscape)
+    }
   }
 
   private func startPlay(_ id: String) {

@@ -1,9 +1,10 @@
 import SwiftUI
 
-// Tela cheia do jogo: desenha o framebuffer do nucleo (via GameView/Metal)
-// forcando PAISAGEM. Input fisico (Xbox) ja funciona pelo InputController.
-// (Controles de toque = US2, proximo marco.)
+// Tela cheia do jogo: framebuffer do nucleo (via GameView/Metal) forcando
+// PAISAGEM, com controles de toque opcionais. Input fisico (Xbox) tambem
+// funciona pelo InputController.
 struct GameHostView: View {
+  @EnvironmentObject var settings: AppSettings
   let coreId: String
   let dataDir: String
   var exit: () -> Void
@@ -12,6 +13,11 @@ struct GameHostView: View {
     ZStack {
       Color.black.ignoresSafeArea()
       GameView(dataDir: dataDir).ignoresSafeArea()
+
+      if settings.touchControls {
+        TouchControls().ignoresSafeArea()
+      }
+
       VStack {
         HStack {
           Button(action: exit) {
@@ -26,7 +32,13 @@ struct GameHostView: View {
       }
     }
     .statusBarHidden()
-    .onAppear { OrientationGate.lockLandscape() }
-    .onDisappear { OrientationGate.unlock() }
+    .onAppear {
+      gTouch = DmInputState(); gPad = DmInputState(); recomputeInput()
+      OrientationGate.game()
+    }
+    .onDisappear {
+      gTouch = DmInputState(); recomputeInput()
+      OrientationGate.menu(landscape: settings.menuLandscape)
+    }
   }
 }

@@ -1,7 +1,29 @@
 import Foundation
 import GameController
 
+// Estado de input lido pelo Renderer a cada quadro. E a combinacao (OR) do
+// controle fisico (gPad) com os controles de toque (gTouch), para os dois
+// coexistirem como num console.
 var gInput = DmInputState()
+var gPad = DmInputState()
+var gTouch = DmInputState()
+
+func recomputeInput() {
+  var s = DmInputState()
+  s.up     = gPad.up     | gTouch.up
+  s.down   = gPad.down   | gTouch.down
+  s.left   = gPad.left   | gTouch.left
+  s.right  = gPad.right  | gTouch.right
+  s.a      = gPad.a      | gTouch.a
+  s.b      = gPad.b      | gTouch.b
+  s.x      = gPad.x      | gTouch.x
+  s.y      = gPad.y      | gTouch.y
+  s.l      = gPad.l      | gTouch.l
+  s.r      = gPad.r      | gTouch.r
+  s.start  = gPad.start  | gTouch.start
+  s.select = gPad.select | gTouch.select
+  gInput = s
+}
 
 func dlog(_ s: String) {
   print("[davimag] \(s)")
@@ -63,6 +85,8 @@ final class InputController {
 
   @objc private func disconnected(_ n: Notification) {
     dlog("controle: evento DidDisconnect")
+    gPad = DmInputState()
+    recomputeInput()
   }
 
   private func bind(_ c: GCController) {
@@ -77,19 +101,23 @@ final class InputController {
         dlog("controle: primeiro input recebido")
       }
       var s = DmInputState()
-      s.up = pad.dpad.up.isPressed ? 1 : 0
-      s.down = pad.dpad.down.isPressed ? 1 : 0
-      s.left = pad.dpad.left.isPressed ? 1 : 0
-      s.right = pad.dpad.right.isPressed ? 1 : 0
+      // D-pad + analogico esquerdo (como num console)
+      let lx = pad.leftThumbstick.xAxis.value
+      let ly = pad.leftThumbstick.yAxis.value
+      s.up    = (pad.dpad.up.isPressed    || ly >  0.4) ? 1 : 0
+      s.down  = (pad.dpad.down.isPressed  || ly < -0.4) ? 1 : 0
+      s.left  = (pad.dpad.left.isPressed  || lx < -0.4) ? 1 : 0
+      s.right = (pad.dpad.right.isPressed || lx >  0.4) ? 1 : 0
       s.a = pad.buttonA.isPressed ? 1 : 0
       s.b = pad.buttonB.isPressed ? 1 : 0
       s.x = pad.buttonX.isPressed ? 1 : 0
       s.y = pad.buttonY.isPressed ? 1 : 0
       s.l = pad.leftShoulder.isPressed ? 1 : 0
       s.r = pad.rightShoulder.isPressed ? 1 : 0
-      s.start = pad.buttonMenu.isPressed ? 1 : 0
+      s.start  = pad.buttonMenu.isPressed ? 1 : 0
       s.select = (pad.buttonOptions?.isPressed ?? false) ? 1 : 0
-      gInput = s
+      gPad = s
+      recomputeInput()
     }
   }
 }

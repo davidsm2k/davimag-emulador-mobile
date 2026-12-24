@@ -32,6 +32,28 @@ void ZeldaApuLock(void) {}
 void ZeldaApuUnlock(void) {}
 
 static uint16 s_input = 0;
+static int s_initialized = 0;
+
+// O PPU do zelda3 SEMPRE renderiza numa largura interna de
+// kPpuXPixels (= 256 + kPpuExtraLeftRight*2, p.ex. 448 com kEnableLargeScreen),
+// com o conteudo 4:3 centralizado e as laterais zeradas. O host, porem, so
+// conhece a largura VISIVEL (g_snes_width). Por isso mantemos um framebuffer
+// interno do tamanho real e copiamos a janela central para o buffer do host.
+// (Passar o pitch do host direto pro PPU fazia ele escrever 448px/linha num
+// buffer de 256px -> estouro de memoria: meia tela, cenas corrompidas e crash.)
+#define DM_FB_INTERNAL_W kPpuXPixels
+#define DM_FB_INTERNAL_H 240
+static uint8 *s_fb_internal = NULL;
+
+// O jogo le o joypad invertendo a ordem dos 16 bits (ver NMI_ReadJoypads).
+// Portanto o valor entregue a ZeldaRunFrame precisa estar na ordem "crua"
+// (bit-reversed) para que, apos a inversao interna, caia nos bits logicos
+// corretos. Sem isso, nenhum input (fisico ou toque) chega ao jogo.
+static uint16 dm_reverse16(uint16 v) {
+  uint16 r = 0;
+  for (int i = 0; i < 16; i++) { r = (uint16)((r << 1) | (v & 1)); v >>= 1; }
+  return r;
+}
 
 static int adapter_load_assets(void) {
   size_t length = 0;
@@ -54,6 +76,11 @@ static int adapter_load_assets(void) {
 }
 
 int dm_core_init(const char *data_dir) {
+  // O nucleo do zelda3 e de instancia unica e com estado global; reinicializar
+  // sobre um estado ja montado vaza memoria e pode travar. Inicializamos uma
+  // vez e, nas aberturas seguintes, apenas retomamos o nucleo ja vivo.
+  if (s_initialized) return 0;
+
   if (data_dir && *data_dir) { if (chdir(data_dir) != 0) return -10; }
   ParseConfigFile(NULL);
   if (adapter_load_assets() != 0) return -1;
@@ -61,16 +88,20 @@ int dm_core_init(const char *data_dir) {
   g_wanted_zelda_features = g_config.features0;
   g_snes_width  = (g_config.extended_aspect_ratio * 2 + 256);
   g_snes_height = (g_config.extend_y ? 240 : 224);
-  // NOTA: o host desenha um framebuffer de tamanho fixo (g_snes_width x
-  // g_snes_height). O flag 4x4Mode7 faz o PpuGetCurrentRenderScale retornar 4
-  // em cenas de modo 7, exigindo um buffer 4x maior e variavel por quadro;
-  // como ainda nao tratamos escala dinamica no host, ele fica DESLIGADO aqui
-  // para a saida ser sempre 256x224. (TODO: suportar escala 4x do modo 7.)
+  // NOTA: o flag 4x4Mode7 faz o PpuGetCurrentRenderScale retornar 4 em cenas de
+  // modo 7, exigindo um buffer 4x maior e variavel por quadro; como ainda nao
+  // tratamos escala dinamica no host, ele fica DESLIGADO aqui para a saida ser
+  // sempre do tamanho visivel. (TODO: suportar escala 4x do modo 7 p/ a intro.)
   g_ppu_render_flags =
       g_config.new_renderer     * kPpuRenderFlags_NewRenderer |
       g_config.extend_y         * kPpuRenderFlags_Height240 |
       g_config.no_sprite_limits * kPpuRenderFlags_NoSpriteLimits;
   ZeldaReadSram();
+
+  s_fb_internal = (uint8 *)calloc(1, (size_t)DM_FB_INTERNAL_W * DM_FB_INTERNAL_H * 4);
+  if (!s_fb_internal) return -20;
+
+  s_initialized = 1;
   return 0;
 }
 
@@ -92,8 +123,19 @@ void dm_core_set_input(const DmInputState *in) {
 }
 
 int dm_core_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
-  ZeldaRunFrame((int)s_input);
-  ZeldaDrawPpuFrame((uint8 *)pixels, (size_t)pitch, g_ppu_render_flags);
+  // Entrega o input na ordem crua (invertida), pois o jogo re-inverte internamente.
+  ZeldaRunFrame((int)dm_reverse16(s_input));
+
+  // Renderiza na largura interna REAL e recorta a janela visivel central.
+  ZeldaDrawPpuFrame(s_fb_internal, (size_t)DM_FB_INTERNAL_W * 4, g_ppu_render_flags);
+  int off = (DM_FB_INTERNAL_W - g_snes_width) / 2;
+  if (off < 0) off = 0;
+  for (int y = 0; y < g_snes_height; y++) {
+    memcpy((uint8 *)pixels + (size_t)y * pitch,
+           s_fb_internal + (size_t)y * DM_FB_INTERNAL_W * 4 + (size_t)off * 4,
+           (size_t)g_snes_width * 4);
+  }
+
   if (audio) {
     enum { kChannels = 2, kFrames = 735 };
     static int16 tmp[kFrames * kChannels];
@@ -103,7 +145,11 @@ int dm_core_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
   return 0;
 }
 
-void dm_core_deinit(void) { ZeldaWriteSram(); }
+void dm_core_deinit(void) {
+  // Mantemos o nucleo vivo entre aberturas (ver dm_core_init). Apenas
+  // persistimos o save; nao desmontamos o estado global.
+  if (s_initialized) ZeldaWriteSram();
+}
 
 // Helper do main.c usado por varios modulos (load_gfx, messaging, ...).
 MemBlk FindInAssetArray(int asset, int idx) {

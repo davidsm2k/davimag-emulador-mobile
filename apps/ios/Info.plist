@@ -14,6 +14,8 @@
   <key>LSRequiresIPhoneOS</key><true/>
   <key>UIFileSharingEnabled</key><true/>
   <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+  <key>GCSupportsControllerUserInteraction</key><true/>
+  <key>GCSupportsMultipleMicroGamepads</key><true/>
   <key>UILaunchScreen</key><dict/>
   <key>UIStatusBarHidden</key><true/>
   <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string><string>metal</string></array>

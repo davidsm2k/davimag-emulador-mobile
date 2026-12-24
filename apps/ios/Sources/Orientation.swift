@@ -1,9 +1,10 @@
 import UIKit
 
-// Permite travar a orientacao por tela: a interface fica livre (retrato+paisagem)
-// e a tela do jogo forca paisagem.
+// Orientacao controlada manualmente (o auto-giro por sensor nao e confiavel no
+// sideload). O menu usa a orientacao escolhida pelo usuario (botao de girar);
+// a tela do jogo forca paisagem.
 final class AppDelegate: NSObject, UIApplicationDelegate {
-  static var orientationLock: UIInterfaceOrientationMask = .allButUpsideDown
+  static var orientationLock: UIInterfaceOrientationMask = .portrait
   func application(_ application: UIApplication,
                    supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
     AppDelegate.orientationLock
@@ -11,8 +12,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 enum OrientationGate {
-  static func lockLandscape() { set(.landscape, fallback: .landscapeRight) }
-  static func unlock()        { set(.allButUpsideDown, fallback: .portrait) }
+  // Jogo: sempre paisagem.
+  static func game() { set(.landscape, fallback: .landscapeRight) }
+  // Menu: paisagem ou retrato, conforme a escolha do usuario.
+  static func menu(landscape: Bool) {
+    set(landscape ? .landscape : .portrait, fallback: landscape ? .landscapeRight : .portrait)
+  }
 
   private static func set(_ mask: UIInterfaceOrientationMask, fallback: UIInterfaceOrientation) {
     AppDelegate.orientationLock = mask

@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
   @Environment(\.colorScheme) var cs
   @EnvironmentObject var library: LibraryModel
+  @EnvironmentObject var settings: AppSettings
   var open: (String) -> Void
   var play: (String) -> Void
   var openSettings: () -> Void
@@ -47,9 +48,10 @@ struct HomeView: View {
 
   // Barra superior (retrato)
   private func topBar(_ p: Palette) -> some View {
-    HStack {
+    HStack(spacing: 10) {
       brand(p, compact: false)
       Spacer()
+      rotateButton(p)
       gearButton(p)
     }.padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 2)
   }
@@ -61,6 +63,7 @@ struct HomeView: View {
       railItem("house.fill", "Início", active: true, p)
       railItem("square.grid.2x2.fill", "Jogos", active: false, p)
       Spacer()
+      Button(action: toggleOrientation) { railIcon(orientationIcon, active: false, p) }
       Button(action: openSettings) { railIcon("gearshape.fill", active: false, p) }
     }
     .frame(width: 84)
@@ -100,6 +103,21 @@ struct HomeView: View {
   private func gearButton(_ p: Palette) -> some View {
     Button(action: openSettings) {
       Image(systemName: "gearshape.fill").font(.system(size: 16)).foregroundColor(p.txt2)
+        .frame(width: 38, height: 38).background(p.glass).clipShape(Circle())
+    }
+  }
+
+  // Botao de girar a interface (retrato <-> paisagem), manual.
+  private var orientationIcon: String {
+    settings.menuLandscape ? "rectangle.portrait.rotate" : "rectangle.landscape.rotate"
+  }
+  private func toggleOrientation() {
+    settings.menuLandscape.toggle()
+    OrientationGate.menu(landscape: settings.menuLandscape)
+  }
+  private func rotateButton(_ p: Palette) -> some View {
+    Button(action: toggleOrientation) {
+      Image(systemName: orientationIcon).font(.system(size: 15)).foregroundColor(p.txt2)
         .frame(width: 38, height: 38).background(p.glass).clipShape(Circle())
     }
   }
