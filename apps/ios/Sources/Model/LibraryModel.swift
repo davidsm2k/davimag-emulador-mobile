@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 // Biblioteca de jogos. Nesta entrega deriva do CoreRegistry e calcula o status
 // pela presenca dos arquivos de dados em Documents. (Persistencia JSON de
@@ -25,8 +25,22 @@ final class LibraryModel: ObservableObject {
       return GameEntry(id: core.id, title: core.name, subtitle: core.subtitle,
                        coreId: core.id, coverStyle: core.coverStyle,
                        dataPresent: present,
-                       sizeText: present ? LibraryModel.sizeText(dataDir, core.requiredDataFiles) : "")
+                       sizeText: present ? LibraryModel.sizeText(dataDir, core.requiredDataFiles) : "",
+                       cover: CoverStore.shared.image(for: core.id))
     }
+  }
+
+  // Define a capa de um jogo a partir de uma imagem da galeria e recarrega a
+  // biblioteca (reconstroi as entradas com a capa nova -> a UI atualiza).
+  func setCover(_ image: UIImage, for id: String) {
+    CoverStore.shared.save(image, for: id)
+    reload()
+  }
+
+  // Remove a capa custom e volta ao gradiente placeholder.
+  func clearCover(for id: String) {
+    CoverStore.shared.remove(for: id)
+    reload()
   }
 
   private static func sizeText(_ dir: String, _ files: [String]) -> String {

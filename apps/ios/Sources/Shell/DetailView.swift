@@ -2,7 +2,9 @@ import SwiftUI
 
 struct DetailView: View {
   @Environment(\.colorScheme) var cs
+  @EnvironmentObject var library: LibraryModel
   @ObservedObject private var nav = MenuNav.shared
+  @State private var showPicker = false
   let game: GameEntry
   var play: () -> Void
   var close: () -> Void
@@ -14,8 +16,15 @@ struct DetailView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           ZStack(alignment: .bottomLeading) {
-            coverGradient(game.coverStyle).frame(height: 240)
-              .overlay(LinearGradient(colors: [p.bg2, .clear], startPoint: .bottom, endPoint: .center))
+            Group {
+              if let img = game.cover {
+                Image(uiImage: img).resizable().scaledToFill()
+              } else {
+                coverGradient(game.coverStyle)
+              }
+            }
+            .frame(maxWidth: .infinity).frame(height: 240).clipped()
+            .overlay(LinearGradient(colors: [p.bg2, .clear], startPoint: .bottom, endPoint: .center))
             VStack(alignment: .leading, spacing: 3) {
               Text(game.title).font(.system(size: 30, weight: .black)).foregroundColor(p.txt)
               Text(game.subtitle + " · Núcleo nativo").font(.system(size: 13)).foregroundColor(p.txt2)
@@ -39,6 +48,7 @@ struct DetailView: View {
               Text("Coloque o arquivo \(CoreRegistry.core(game.coreId)?.requiredDataFiles.first ?? "de dados") na pasta do app pelo app Arquivos (Em Meu iPhone › DaveGames) e volte aqui.")
                 .font(.system(size: 12.5)).foregroundColor(p.txt3).fixedSize(horizontal: false, vertical: true)
             }
+            coverButtons(p)
             infoPanel(p)
           }.padding(18)
         }
@@ -51,16 +61,54 @@ struct DetailView: View {
         Spacer()
       }.padding(14)
     }
+    .sheet(isPresented: $showPicker) {
+      PhotoPicker { img in library.setCover(img, for: game.id) }
+    }
     .onAppear {
       nav.scope = "detail"
-      nav.configure(rail: [], rows: [["d.back"], ["d.play"]])
+      nav.configure(rail: [], rows: [["d.back"], ["d.play"], coverRow])
       nav.focus = "d.play"
+    }
+    .onChange(of: game.cover == nil) { _ in
+      guard nav.scope == "detail" else { return }
+      nav.configure(rail: [], rows: [["d.back"], ["d.play"], coverRow])
     }
     .onDisappear { nav.scope = "home" }
     .onChange(of: nav.activateTick) { _ in
       guard nav.scope == "detail" else { return }
-      if nav.focus == "d.play" { if game.ready { play() } }
-      else if nav.focus == "d.back" { close() }
+      switch nav.focus {
+      case "d.play": if game.ready { play() }
+      case "d.back": close()
+      case "d.cover": showPicker = true
+      case "d.coverRemove": library.clearCover(for: game.id)
+      default: break
+      }
+    }
+  }
+
+  private var coverRow: [String] {
+    game.cover == nil ? ["d.cover"] : ["d.cover", "d.coverRemove"]
+  }
+
+  // Botoes de capa: adicionar/trocar (abre a galeria) e remover (volta ao padrao).
+  private func coverButtons(_ p: Palette) -> some View {
+    HStack(spacing: 10) {
+      Button(action: { showPicker = true }) {
+        Label(game.cover == nil ? "Adicionar capa" : "Trocar capa", systemImage: "photo")
+          .font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 13)
+          .background(p.glass2).foregroundColor(p.txt)
+          .overlay(RoundedRectangle(cornerRadius: 14).stroke(p.stroke2, lineWidth: 1))
+          .clipShape(RoundedRectangle(cornerRadius: 14))
+      }.focusGlow(nav.isFocused("d.cover"))
+      if game.cover != nil {
+        Button(action: { library.clearCover(for: game.id) }) {
+          Image(systemName: "trash").font(.system(size: 15, weight: .bold))
+            .frame(width: 50).padding(.vertical, 13)
+            .background(p.glass2).foregroundColor(p.warn)
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(p.stroke2, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+        }.focusGlow(nav.isFocused("d.coverRemove"))
+      }
     }
   }
 

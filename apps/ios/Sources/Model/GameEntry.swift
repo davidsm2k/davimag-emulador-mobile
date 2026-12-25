@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 // Entrada da biblioteca: um jogo associado a um nucleo.
 struct GameEntry: Identifiable {
@@ -9,6 +9,7 @@ struct GameEntry: Identifiable {
   let coverStyle: Int
   var dataPresent: Bool
   var sizeText: String
+  var cover: UIImage? = nil   // capa custom da galeria; nil = usa gradiente placeholder
   var ready: Bool { dataPresent }
   var statusText: String { dataPresent ? "Pronto" : "Faltam dados" }
 }

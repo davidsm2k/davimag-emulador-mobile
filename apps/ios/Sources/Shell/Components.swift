@@ -28,14 +28,20 @@ struct AmbientBackground: View {
 }
 
 struct GameCover: View {
-  let style: Int; let title: String
+  let game: GameEntry
   var body: some View {
     ZStack {
-      coverGradient(style)
-      LinearGradient(colors: [Color.white.opacity(0.22), .clear], startPoint: .topLeading, endPoint: .center)
-      Text(title).font(.system(size: 17, weight: .heavy)).foregroundColor(.white)
-        .multilineTextAlignment(.center).shadow(color: .black.opacity(0.5), radius: 6, y: 2).padding(6)
+      if let img = game.cover {
+        // capa custom: preenche e corta, sem titulo por cima (a arte fala por si)
+        Image(uiImage: img).resizable().scaledToFill()
+      } else {
+        coverGradient(game.coverStyle)
+        LinearGradient(colors: [Color.white.opacity(0.22), .clear], startPoint: .topLeading, endPoint: .center)
+        Text(game.title).font(.system(size: 17, weight: .heavy)).foregroundColor(.white)
+          .multilineTextAlignment(.center).shadow(color: .black.opacity(0.5), radius: 6, y: 2).padding(6)
+      }
     }
+    .clipped()
     .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
   }
 }
@@ -50,7 +56,7 @@ struct GameTile: View {
     Button(action: tap) {
       VStack(alignment: .leading, spacing: 8) {
         ZStack(alignment: .topLeading) {
-          GameCover(style: game.coverStyle, title: game.title).frame(width: 118, height: 157)
+          GameCover(game: game).frame(width: 118, height: 157)
           Text(game.ready ? "PRONTO" : "FALTAM DADOS")
             .font(.system(size: 9, weight: .heavy))
             .foregroundColor(game.ready ? Color(red:0.75,green:0.96,blue:0.71) : Color(red:1,green:0.9,blue:0.6))
@@ -80,9 +86,17 @@ struct HeroBanner: View {
   var body: some View {
     let p = Palette.current(cs)
     ZStack(alignment: .bottomLeading) {
-      coverGradient(game.coverStyle)
-        .overlay(LinearGradient(colors: [p.bg2, .clear], startPoint: .leading, endPoint: .trailing))
-        .overlay(LinearGradient(colors: [p.bg2.opacity(0.92), .clear], startPoint: .bottom, endPoint: .center))
+      Group {
+        if let img = game.cover {
+          Image(uiImage: img).resizable().scaledToFill()
+        } else {
+          coverGradient(game.coverStyle)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .clipped()
+      .overlay(LinearGradient(colors: [p.bg2, .clear], startPoint: .leading, endPoint: .trailing))
+      .overlay(LinearGradient(colors: [p.bg2.opacity(0.92), .clear], startPoint: .bottom, endPoint: .center))
       VStack(alignment: .leading, spacing: 5) {
         Text("CONTINUAR JOGANDO").font(.system(size: 11, weight: .heavy)).foregroundColor(p.accent)
         Text(game.title).font(.system(size: 30, weight: .black)).foregroundColor(p.txt)
