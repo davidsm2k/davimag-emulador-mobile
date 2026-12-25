@@ -38,6 +38,7 @@ struct HomeView: View {
       .onChange(of: tab) { _ in configureNav() }
       .onChange(of: library.games.count) { _ in configureNav() }
       .onChange(of: nav.activateTick) { _ in activateFocus() }
+      .onChange(of: nav.scope) { s in if s == "home" { configureNav() } }
     }
   }
 
@@ -82,6 +83,7 @@ struct HomeView: View {
   }
 
   private func activateFocus() {
+    guard nav.scope == "home" else { return }
     let f = nav.focus
     switch f {
     case "r.inicio": tab = 0

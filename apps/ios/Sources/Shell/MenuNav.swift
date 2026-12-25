@@ -10,6 +10,9 @@ final class MenuNav: ObservableObject {
   @Published var focus: String = ""
   @Published var activateTick: Int = 0
   @Published var backTick: Int = 0
+  // Qual tela "possui" o foco do controle no momento ("home" ou "settings").
+  // Evita que uma tela reaja a eventos destinados a outra.
+  @Published var scope: String = "home"
 
   private var rail: [String] = []
   private var rows: [[String]] = []
