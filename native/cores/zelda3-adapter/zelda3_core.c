@@ -146,9 +146,12 @@ int dm_core_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
 }
 
 void dm_core_deinit(void) {
-  // Mantemos o nucleo vivo entre aberturas (ver dm_core_init). Apenas
-  // persistimos o save; nao desmontamos o estado global.
-  if (s_initialized) ZeldaWriteSram();
+  // "Sair" encerra a sessao de jogo atual: persiste o save e REINICIA o nucleo
+  // do zero (save preservado em memoria). Assim a proxima abertura comeca limpa
+  // (do boot), em vez de retomar o mesmo ponto. O nucleo e de instancia unica e
+  // com estado global, entao em vez de liberar/realocar (que trava), usamos o
+  // reset interno do proprio jogo, que e seguro de chamar repetidamente.
+  if (s_initialized) { ZeldaWriteSram(); ZeldaReset(true); }
 }
 
 // Helper do main.c usado por varios modulos (load_gfx, messaging, ...).

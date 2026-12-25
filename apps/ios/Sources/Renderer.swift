@@ -56,9 +56,11 @@ final class Renderer: NSObject, MTKViewDelegate {
 
     ready = (pipeline != nil && texture != nil && vbuf != nil && buffer != nil)
     dlog("setup: ready=\(ready)")
+    if ready { AudioOut.shared.start() }
   }
 
   func teardown() {
+    AudioOut.shared.stop()
     if started { dm_core_deinit(); started = false; dlog("teardown: core encerrado") }
     if let b = buffer { free(b); buffer = nil }
   }
@@ -80,7 +82,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     if started, let buffer = buffer {
       var inp = gInput
       dm_core_set_input(&inp)
-      _ = dm_core_run_frame(buffer, Int32(pitch), nil, nil)
+      _ = dm_core_run_frame(buffer, Int32(pitch), davimagAudioSink, nil)
       texture.replace(region: MTLRegionMake2D(0, 0, coreW, coreH), mipmapLevel: 0, withBytes: buffer, bytesPerRow: pitch)
     }
 
