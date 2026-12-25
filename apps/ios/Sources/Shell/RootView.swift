@@ -34,6 +34,7 @@ struct RootView: View {
       library.reload()
       gMenuMode = true
       OrientationGate.apply(mode: settings.orientationMode)
+      InputController.shared.rescan("rootAppear")
     }
     .onChange(of: nav.backTick) { _ in
       if detailId != nil { detailId = nil }

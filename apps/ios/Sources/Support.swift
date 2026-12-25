@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import GameController
 
 // Input combinado lido pelo Renderer durante o jogo (controle + toque).
@@ -66,9 +67,9 @@ final class InputController {
   static let shared = InputController()
   private var gotInput = false
   private var prev = DmInputState()
+  private var bound = Set<ObjectIdentifier>()
 
-  // Zera a deteccao de borda ao voltar do jogo para o menu (evita acionar
-  // navegacao por um botao que ainda estava pressionado).
+  // Zera a deteccao de borda ao voltar do jogo para o menu.
   func resetEdges() { prev = DmInputState() }
 
   func start() {
@@ -77,32 +78,51 @@ final class InputController {
                    name: .GCControllerDidConnect, object: nil)
     nc.addObserver(self, selector: #selector(disconnected(_:)),
                    name: .GCControllerDidDisconnect, object: nil)
-    let existing = GCController.controllers()
-    dlog("controle: \(existing.count) ja conectado(s) no start")
-    existing.forEach { bind($0) }
+    // Re-escaneia quando o app fica ativo (pega controle ja conectado no launch).
+    nc.addObserver(self, selector: #selector(appActive),
+                   name: UIApplication.didBecomeActiveNotification, object: nil)
     GCController.startWirelessControllerDiscovery(completionHandler: {})
+    rescan("start")
+    // A enumeracao do GameController pode ser assincrona: re-escaneia com atrasos
+    // para nao perder um controle que ja estava conectado antes do app abrir.
+    for d in [0.4, 1.2, 3.0] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in self?.rescan("delay\(d)") }
+    }
+  }
+
+  @objc private func appActive() { rescan("active") }
+
+  // Vincula qualquer controle conectado que ainda nao foi vinculado.
+  func rescan(_ tag: String = "") {
+    let list = GCController.controllers()
+    dlog("controle: rescan(\(tag)) -> \(list.count) conectado(s)")
+    list.forEach { bind($0) }
   }
 
   @objc private func connected(_ n: Notification) {
     dlog("controle: evento DidConnect")
-    if let c = n.object as? GCController { bind(c) }
+    if let c = n.object as? GCController { bind(c) } else { rescan("connect") }
   }
 
   @objc private func disconnected(_ n: Notification) {
     dlog("controle: evento DidDisconnect")
+    if let c = n.object as? GCController { bound.remove(ObjectIdentifier(c)) }
     gPad = DmInputState()
     recomputeInput()
   }
 
   private func bind(_ c: GCController) {
+    let key = ObjectIdentifier(c)
+    if bound.contains(key) { return }
     dlog("controle: bind vendor=\(c.vendorName ?? "?") extended=\(c.extendedGamepad != nil)")
     guard let gp = c.extendedGamepad else {
-      dlog("controle: SEM extendedGamepad (perfil nao suportado)")
-      return
+      dlog("controle: SEM extendedGamepad ainda (tentara de novo)")
+      return   // nao marca como vinculado: um rescan futuro tenta de novo
     }
+    bound.insert(key)
     gp.valueChangedHandler = { [weak self] pad, _ in
       guard let self = self else { return }
-      if !self.gotInput { self.gotInput = true; dlog("controle: primeiro input recebido") }
+      if !self.gotInput { self.gotInput = true; dlog("controle: primeiro input recebido (menu=\(gMenuMode))") }
 
       var s = DmInputState()
       let lx = pad.leftThumbstick.xAxis.value
@@ -121,7 +141,6 @@ final class InputController {
       s.select = (pad.buttonOptions?.isPressed ?? false) ? 1 : 0
 
       if gMenuMode {
-        // No menu: converte em eventos de borda e navega a interface.
         let p = self.prev
         let up = s.up == 1 && p.up == 0
         let down = s.down == 1 && p.down == 0
@@ -131,13 +150,13 @@ final class InputController {
         let cancel = s.b == 1 && p.b == 0
         self.prev = s
         if up || down || left || right || confirm || cancel {
+          dlog("controle(menu): u=\(up) d=\(down) l=\(left) r=\(right) ok=\(confirm) back=\(cancel)")
           DispatchQueue.main.async {
             MenuNav.shared.handle(up: up, down: down, left: left, right: right,
                                   confirm: confirm, cancel: cancel)
           }
         }
       } else {
-        // No jogo: alimenta o input do nucleo.
         self.prev = s
         gPad = s
         recomputeInput()
