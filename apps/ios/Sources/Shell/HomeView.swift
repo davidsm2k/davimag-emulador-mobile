@@ -179,7 +179,7 @@ struct HomeView: View {
         .padding(.horizontal, 16).padding(.vertical, 8)
         .background(active ? AnyView(LinearGradient(colors: [p.accent, p.accent2], startPoint: .leading, endPoint: .trailing)) : AnyView(p.glass))
         .clipShape(Capsule())
-        .overlay(Capsule().stroke(Color.white.opacity(focused ? 1 : 0), lineWidth: 2))
+        .focusGlow(focused)
     }.buttonStyle(PlainButtonStyle())
   }
 
@@ -224,21 +224,21 @@ struct HomeView: View {
       .frame(width: 48, height: 40)
       .background(active ? AnyView(LinearGradient(colors: [p.accent, p.accent2], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyView(Color.clear))
       .clipShape(RoundedRectangle(cornerRadius: 12))
-      .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(focused ? 1 : 0), lineWidth: 2.5))
+      .focusGlow(focused)
   }
 
   private func gearButton(_ p: Palette) -> some View {
     Button(action: openSettings) {
       Image(systemName: "gearshape.fill").font(.system(size: 16)).foregroundColor(p.txt2)
         .frame(width: 38, height: 38).background(p.glass).clipShape(Circle())
-        .overlay(Circle().stroke(Color.white.opacity(nav.isFocused("r.settings") ? 1 : 0), lineWidth: 2))
+        .focusGlow(nav.isFocused("r.settings"))
     }.buttonStyle(PlainButtonStyle())
   }
   private func rotateButton(_ p: Palette) -> some View {
     Button(action: cycleOrientation) {
       Image(systemName: orientationIcon).font(.system(size: 15)).foregroundColor(p.txt2)
         .frame(width: 38, height: 38).background(p.glass).clipShape(Circle())
-        .overlay(Circle().stroke(Color.white.opacity(nav.isFocused("r.rotate") ? 1 : 0), lineWidth: 2))
+        .focusGlow(nav.isFocused("r.rotate"))
     }.buttonStyle(PlainButtonStyle())
   }
 

@@ -57,9 +57,9 @@ struct GameTile: View {
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(Color.black.opacity(0.5)).clipShape(Capsule()).padding(7)
         }
-        .overlay(RoundedRectangle(cornerRadius: 15).stroke(focused ? Color.white : p.stroke, lineWidth: focused ? 2.5 : 1))
-        .scaleEffect(focused ? 1.05 : 1.0)
-        .shadow(color: focused ? Color.white.opacity(0.22) : .black.opacity(0.4), radius: focused ? 14 : 8, y: 6)
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(p.stroke, lineWidth: 1))
+        .shadow(color: .black.opacity(0.4), radius: 8, y: 6)
+        .focusGlow(focused)
         VStack(alignment: .leading, spacing: 2) {
           Text(game.title).font(.system(size: 12.5, weight: .bold)).foregroundColor(p.txt).lineLimit(1)
           Text(game.ready ? "Nativo · \(game.sizeText)" : "Importar arquivos")
@@ -93,7 +93,7 @@ struct HeroBanner: View {
               .padding(.horizontal, 20).padding(.vertical, 11)
               .background(Color.white).foregroundColor(.black).clipShape(RoundedRectangle(cornerRadius: 13))
           }.opacity(game.ready ? 1 : 0.45).disabled(!game.ready)
-          .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(playFocused ? 1 : 0), lineWidth: 3))
+          .focusGlow(playFocused)
           Button(action: details) {
             Text("Detalhes").font(.system(size: 15, weight: .bold))
               .padding(.horizontal, 18).padding(.vertical, 11)
@@ -101,7 +101,7 @@ struct HeroBanner: View {
               .overlay(RoundedRectangle(cornerRadius: 13).stroke(p.stroke2, lineWidth: 1))
               .clipShape(RoundedRectangle(cornerRadius: 13))
           }
-          .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.white.opacity(detailsFocused ? 1 : 0), lineWidth: 3))
+          .focusGlow(detailsFocused)
         }.padding(.top, 10)
       }.padding(18)
     }

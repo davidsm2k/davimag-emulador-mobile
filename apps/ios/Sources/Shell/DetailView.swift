@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DetailView: View {
   @Environment(\.colorScheme) var cs
+  @ObservedObject private var nav = MenuNav.shared
   let game: GameEntry
   var play: () -> Void
   var close: () -> Void
@@ -33,7 +34,7 @@ struct DetailView: View {
                 .background(LinearGradient(colors: game.ready ? [p.accent, p.accent2] : [p.warn, p.warn],
                                            startPoint: .leading, endPoint: .trailing))
                 .foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 16))
-            }.disabled(!game.ready)
+            }.disabled(!game.ready).focusGlow(nav.isFocused("d.play"))
             if !game.ready {
               Text("Coloque o arquivo \(CoreRegistry.core(game.coreId)?.requiredDataFiles.first ?? "de dados") na pasta do app pelo app Arquivos (Em Meu iPhone › DaveGames) e volte aqui.")
                 .font(.system(size: 12.5)).foregroundColor(p.txt3).fixedSize(horizontal: false, vertical: true)
@@ -46,9 +47,20 @@ struct DetailView: View {
         Button(action: close) {
           Label("Voltar", systemImage: "chevron.left").font(.system(size: 13, weight: .bold))
             .padding(.horizontal, 13).padding(.vertical, 8).background(p.glass2).foregroundColor(p.txt).clipShape(Capsule())
-        }
+        }.focusGlow(nav.isFocused("d.back"))
         Spacer()
       }.padding(14)
+    }
+    .onAppear {
+      nav.scope = "detail"
+      nav.configure(rail: [], rows: [["d.back"], ["d.play"]])
+      nav.focus = "d.play"
+    }
+    .onDisappear { nav.scope = "home" }
+    .onChange(of: nav.activateTick) { _ in
+      guard nav.scope == "detail" else { return }
+      if nav.focus == "d.play" { if game.ready { play() } }
+      else if nav.focus == "d.back" { close() }
     }
   }
 

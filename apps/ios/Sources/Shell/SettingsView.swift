@@ -17,7 +17,7 @@ struct SettingsView: View {
           Button(action: close) { Text("Concluir").foregroundColor(p.accent).fontWeight(.bold) }
             .buttonStyle(PlainButtonStyle())
             .padding(.horizontal, 10).padding(.vertical, 6)
-            .overlay(Capsule().stroke(Color.white.opacity(nav.isFocused("s.close") ? 1 : 0), lineWidth: 2))
+            .focusGlow(nav.isFocused("s.close"))
         }.padding(18)
         ScrollView {
           group("Aparência", p) {
@@ -34,7 +34,9 @@ struct SettingsView: View {
     }
     .onAppear {
       nav.scope = "settings"
-      nav.configure(rail: [], rows: [["s.theme"], ["s.touch"], ["s.close"]])
+      // Concluir fica ACIMA das opcoes: do topo da lista, Cima chega nele.
+      nav.configure(rail: [], rows: [["s.close"], ["s.theme"], ["s.touch"]])
+      nav.focus = "s.theme"
     }
     .onDisappear { nav.scope = "home" }
     .onChange(of: nav.activateTick) { _ in if nav.scope == "settings" { activate() } }
@@ -53,7 +55,7 @@ struct SettingsView: View {
     Toggle(isOn: isOn) { Text(label).foregroundColor(p.txt).font(.system(size: 14)) }
       .toggleStyle(SwitchToggleStyle(tint: p.accent))
       .padding(.vertical, 12).padding(.horizontal, 6)
-      .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(nav.isFocused(key) ? 1 : 0), lineWidth: 2))
+      .focusGlow(nav.isFocused(key))
   }
 
   private func group<C: View>(_ title: String, _ p: Palette, @ViewBuilder _ c: () -> C) -> some View {
