@@ -35,8 +35,8 @@ jobs:
         working-directory: apps/ios
         run: >
           xcodebuild
-          -project DavimagZelda3.xcodeproj
-          -scheme DavimagZelda3
+          -project DaveGames.xcodeproj
+          -scheme DaveGames
           -configuration Release
           -sdk iphoneos
           -derivedDataPath build
