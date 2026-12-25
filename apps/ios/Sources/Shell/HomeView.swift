@@ -41,19 +41,49 @@ struct HomeView: View {
     }
   }
 
-  // MARK: navegacao por controle
+  // MARK: navegacao por controle (layout espacial)
 
   private func configureNav() {
-    var o: [String] = []
-    if isLand { o += ["r.inicio", "r.jogos", "r.rotate", "r.settings"] }
-    else { o += ["r.inicio", "r.jogos", "r.rotate", "r.settings"] }
-    if tab == 0, library.games.first != nil { o += ["h.play", "h.details"] }
-    o += library.games.map { "t.\($0.id)" }
-    nav.setOrder(o)
+    var railKeys: [String] = []
+    var rows: [[String]] = []
+    let tiles0 = library.games.map { "c0.\($0.id)" }
+    let tiles1 = library.games.map { "c1.\($0.id)" }
+    let grid = library.games.map { "g.\($0.id)" }
+
+    if isLand {
+      railKeys = ["r.inicio", "r.jogos", "r.rotate", "r.settings"]
+      if tab == 0 {
+        if library.games.first != nil { rows.append(["h.play", "h.details"]) }
+        if !tiles0.isEmpty { rows.append(tiles0) }
+        if !tiles1.isEmpty { rows.append(tiles1) }
+      } else {
+        rows = chunk(grid, 4)
+      }
+    } else {
+      rows.append(["r.rotate", "r.settings"])
+      rows.append(["r.inicio", "r.jogos"])
+      if tab == 0 {
+        if library.games.first != nil { rows.append(["h.play", "h.details"]) }
+        if !tiles0.isEmpty { rows.append(tiles0) }
+        if !tiles1.isEmpty { rows.append(tiles1) }
+      } else {
+        rows += chunk(grid, 3)
+      }
+    }
+    nav.configure(rail: railKeys, rows: rows)
+  }
+
+  private func chunk(_ a: [String], _ n: Int) -> [[String]] {
+    guard n > 0, !a.isEmpty else { return [] }
+    var out: [[String]] = []
+    var i = 0
+    while i < a.count { out.append(Array(a[i..<min(i + n, a.count)])); i += n }
+    return out
   }
 
   private func activateFocus() {
-    switch nav.focus {
+    let f = nav.focus
+    switch f {
     case "r.inicio": tab = 0
     case "r.jogos": tab = 1
     case "r.rotate": cycleOrientation()
@@ -61,7 +91,11 @@ struct HomeView: View {
     case "h.play": if let g = library.games.first, g.ready { play(g.id) }
     case "h.details": if let g = library.games.first { open(g.id) }
     default:
-      if let g = library.games.first(where: { "t.\($0.id)" == nav.focus }) { open(g.id) }
+      for pfx in ["c0.", "c1.", "g."] {
+        if f.hasPrefix(pfx), let g = library.games.first(where: { "\(pfx)\($0.id)" == f }) {
+          open(g.id); return
+        }
+      }
     }
   }
 
@@ -89,9 +123,9 @@ struct HomeView: View {
           .padding(.horizontal, 16).padding(.top, 6)
       }
       sectionTitle("Continuar jogando", p)
-      carousel(p)
+      carousel(p, "c0.")
       sectionTitle("Meus jogos", p)
-      carousel(p)
+      carousel(p, "c1.")
       Spacer(minLength: 30)
     }
   }
@@ -101,18 +135,18 @@ struct HomeView: View {
       sectionTitle("Jogos", p)
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 14)], alignment: .leading, spacing: 16) {
         ForEach(library.games) { g in
-          GameTile(game: g, focused: nav.isFocused("t.\(g.id)"), tap: { open(g.id) })
+          GameTile(game: g, focused: nav.isFocused("g.\(g.id)"), tap: { open(g.id) })
         }
       }.padding(.horizontal, 18)
       Spacer(minLength: 30)
     }
   }
 
-  private func carousel(_ p: Palette) -> some View {
+  private func carousel(_ p: Palette, _ prefix: String) -> some View {
     ScrollView(.horizontal, showsIndicators: false) {
       LazyHStack(spacing: 13) {
         ForEach(library.games) { g in
-          GameTile(game: g, focused: nav.isFocused("t.\(g.id)"), tap: { open(g.id) })
+          GameTile(game: g, focused: nav.isFocused("\(prefix)\(g.id)"), tap: { open(g.id) })
         }
       }.padding(.horizontal, 18).padding(.vertical, 6)
     }
@@ -129,7 +163,6 @@ struct HomeView: View {
     }.padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 2)
   }
 
-  // Abas Inicio/Jogos no retrato (no paisagem ficam no rail).
   private func tabBar(_ p: Palette) -> some View {
     HStack(spacing: 10) {
       tabChip("Início", active: tab == 0, focused: nav.isFocused("r.inicio"), p) { tab = 0 }
