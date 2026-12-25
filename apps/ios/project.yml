@@ -1,4 +1,4 @@
-name: DavimagZelda3
+name: DaveGames
 options:
   bundleIdPrefix: com.davimag
   deploymentTarget:
@@ -14,17 +14,19 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_OBJC_BRIDGING_HEADER: "Sources/Bridging-Header.h"
     GCC_PREPROCESSOR_DEFINITIONS: "SYSTEM_VOLUME_MIXER_AVAILABLE=0 $(inherited)"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     HEADER_SEARCH_PATHS:
       - "$(SRCROOT)/../../native/core-abi"
       - "$(SRCROOT)/../../native/cores/zelda3"
       - "$(SRCROOT)/../../third_party/SDL/include"
     INFOPLIST_FILE: "Info.plist"
 targets:
-  DavimagZelda3:
+  DaveGames:
     type: application
     platform: iOS
     sources:
       - path: Sources
+      - path: Assets.xcassets
       - path: Resources
         buildPhase: resources
       - path: ../../native/cores/zelda3/src
