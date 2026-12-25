@@ -85,6 +85,12 @@ int dm_core_init(const char *data_dir) {
   ParseConfigFile(NULL);
   if (adapter_load_assets() != 0) return -1;
   ZeldaInitialize();
+  // CRITICO: define g_zenv.dialogue_blk/dialogue_font_blk/dialogue_flags a partir
+  // do idioma. Sem esta chamada a fonte de dialogo fica nula e TODO texto de
+  // dialogo (legendas, caixas de mensagem, historia do attract) sai em branco.
+  // Normalmente o main.c faz isto; como o adaptador substitui o main.c, fazemos
+  // aqui. Se o idioma configurado nao existir nos assets, cai no padrao (indice 0).
+  ZeldaSetLanguage(g_config.language);
   g_wanted_zelda_features = g_config.features0;
   g_snes_width  = (g_config.extended_aspect_ratio * 2 + 256);
   g_snes_height = (g_config.extend_y ? 240 : 224);
@@ -146,12 +152,9 @@ int dm_core_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
 }
 
 void dm_core_deinit(void) {
-  // "Sair" encerra a sessao de jogo atual: persiste o save e REINICIA o nucleo
-  // do zero (save preservado em memoria). Assim a proxima abertura comeca limpa
-  // (do boot), em vez de retomar o mesmo ponto. O nucleo e de instancia unica e
-  // com estado global, entao em vez de liberar/realocar (que trava), usamos o
-  // reset interno do proprio jogo, que e seguro de chamar repetidamente.
-  if (s_initialized) { ZeldaWriteSram(); ZeldaReset(true); }
+  // Mantemos o nucleo vivo entre aberturas (ver dm_core_init). Apenas
+  // persistimos o save; nao desmontamos o estado global.
+  if (s_initialized) ZeldaWriteSram();
 }
 
 // Helper do main.c usado por varios modulos (load_gfx, messaging, ...).

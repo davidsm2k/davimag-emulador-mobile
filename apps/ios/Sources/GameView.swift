@@ -14,6 +14,9 @@ struct GameView: UIViewRepresentable {
     v.framebufferOnly = true
     v.isOpaque = true
     v.contentScaleFactor = UIScreen.main.scale
+    // A tela do jogo nao deve capturar toques: senao a MTKView (UIView) engole
+    // todos os toques e o overlay de controles de toque (SwiftUI) nunca recebe.
+    v.isUserInteractionEnabled = false
     v.delegate = context.coordinator
     context.coordinator.dataDir = dataDir
     context.coordinator.setup(view: v)
