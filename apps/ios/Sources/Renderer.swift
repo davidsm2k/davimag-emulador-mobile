@@ -13,9 +13,11 @@ final class Renderer: NSObject, MTKViewDelegate {
   private var pipeline: MTLRenderPipelineState?
   private var texture: MTLTexture?
   private var vbuf: MTLBuffer?
-  private var coreW = 256
+  private var coreW = 256     // resolução corrente (pode mudar em runtime no SNES)
   private var coreH = 224
-  private var pitch = 256 * 4
+  private var maxW = 512      // teto p/ dimensionar textura/buffer (hi-res do SNES)
+  private var maxH = 480
+  private var pitch = 512 * 4
   private var buffer: UnsafeMutableRawPointer?
   private var started = false
   private var ready = false
@@ -46,16 +48,19 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     if coreW <= 0 { coreW = 256 }
     if coreH <= 0 { coreH = 224 }
-    pitch = coreW * 4
+    // Dimensiona textura/buffer pelo MÁXIMO possível (SNES hi-res 512x480; widescreen do
+    // zelda3) e, a cada quadro, envia só a região da resolução corrente.
+    maxW = max(coreW, 512); maxH = max(coreH, 480)
+    pitch = maxW * 4
     // Taxa de áudio do núcleo (vtable; NULL => 44100). SNES ~32040; o AVAudioEngine reamostra.
     let audioRate = c.pointee.audio_rate.map { $0() } ?? 44100.0
-    dlog("setup: core \(coreW)x\(coreH) started=\(started) audio=\(Int(audioRate))Hz")
+    dlog("setup: core \(coreW)x\(coreH) (máx \(maxW)x\(maxH)) started=\(started) audio=\(Int(audioRate))Hz")
 
-    let bytes = pitch * (coreH + 8)
+    let bytes = pitch * (maxH + 8)
     buffer = malloc(bytes)
     if let b = buffer { memset(b, 0, bytes) } else { dlog("setup: malloc falhou") }
 
-    let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: coreW, height: coreH, mipmapped: false)
+    let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: maxW, height: maxH, mipmapped: false)
     td.usage = [.shaderRead]; td.storageMode = .shared
     texture = device.makeTexture(descriptor: td)
     if texture == nil { dlog("setup: makeTexture nil") }
@@ -100,7 +105,13 @@ final class Renderer: NSObject, MTKViewDelegate {
       var inp = gInput
       c.pointee.set_input!(&inp)
       _ = c.pointee.run_frame!(buffer, Int32(pitch), davimagAudioSink, nil)
-      texture.replace(region: MTLRegionMake2D(0, 0, coreW, coreH), mipmapLevel: 0, withBytes: buffer, bytesPerRow: pitch)
+      // Resolução corrente (o SNES pode trocar em runtime); limita ao máximo alocado.
+      var d = DmFramebufferDesc(); c.pointee.framebuffer_desc!(&d)
+      var w = Int(d.width), h = Int(d.height)
+      if w <= 0 { w = coreW }; if h <= 0 { h = coreH }
+      if w > maxW { w = maxW }; if h > maxH { h = maxH }
+      coreW = w; coreH = h
+      texture.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: buffer, bytesPerRow: pitch)
     }
 
     let dw = Double(view.drawableSize.width), dh = Double(view.drawableSize.height)

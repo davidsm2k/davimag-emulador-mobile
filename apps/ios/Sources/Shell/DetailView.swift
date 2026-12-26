@@ -45,7 +45,7 @@ struct DetailView: View {
                 .foregroundColor(.white).clipShape(RoundedRectangle(cornerRadius: 16))
             }.disabled(!game.ready).focusGlow(nav.isFocused("d.play"))
             if !game.ready {
-              Text("Coloque o arquivo \(CoreRegistry.core(game.coreId)?.requiredDataFiles.first ?? "de dados") na pasta do app pelo app Arquivos (Em Meu iPhone › DaveGames) e volte aqui.")
+              Text(game.missingHint)
                 .font(.system(size: 12.5)).foregroundColor(p.txt3).fixedSize(horizontal: false, vertical: true)
             }
             coverButtons(p)
