@@ -7,12 +7,13 @@ struct GameHostView: View {
   @EnvironmentObject var settings: AppSettings
   let coreId: String
   let dataDir: String
+  var contentPath: String? = nil
   var exit: () -> Void
 
   var body: some View {
     ZStack {
       Color.black.ignoresSafeArea()
-      GameView(dataDir: dataDir, coreId: coreId).ignoresSafeArea()
+      GameView(dataDir: dataDir, coreId: coreId, contentPath: contentPath).ignoresSafeArea()
 
       if settings.touchControls {
         TouchControls().ignoresSafeArea()

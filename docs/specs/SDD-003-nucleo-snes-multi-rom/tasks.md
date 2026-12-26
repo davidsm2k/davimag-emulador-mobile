@@ -40,11 +40,11 @@
 
 **Goal**: abrir o app, ver o Yoshi na biblioteca, jogar em paisagem e voltar; Zelda 3 intacto.
 
-- [ ] T012 [US1] `CoreRegistry` (`apps/ios/Sources/Model/GameCore.swift`): adicionar o núcleo `snes` (tipo emulador, framebuffer SNES, extensões `.sfc/.smc`, pasta `snes/`).
-- [ ] T013 [US1] Integrar a execução do núcleo `snes` no `Renderer`/`GameView`: iniciar com a ROM do `GameEntry`, rodar o loop, encerrar limpo ao voltar.
-- [ ] T014 [US1] Entrada do Yoshi na biblioteca a partir da ROM presente; tela Detalhe + botão Jogar; navegação Biblioteca→Jogo→Voltar (reaproveita Shell da SDD-002).
-- [ ] T013a [US1] `Renderer`: detectar mudança de dimensão do núcleo (hi-res/interlace do SNES, 256x224 ↔ 512x448) e realocar textura/buffer sem recriar o núcleo; manter o aspect-fit correto.
-- [ ] T015 [US1] **Gate**: no iPhone, iniciar o Yoshi em ≤2 toques, jogável (incl. Super FX), e voltar estável; reabrir o Zelda 3 e confirmar sem regressão.
+- [x] T012 [US1] `GameCore.swift`: `CoreRegistry` + núcleo `snes` (isEmulator); `GameCatalog` com o Yoshi (coreId `snes`, pasta `snes/`, exts `sfc/smc`, nome preferido).
+- [x] T013 [US1] Lançamento do `snes` plumado: `RootView`→`GameHostView`→`GameView`→`Renderer` passam `coreId`+`contentPath` (ROM); o `Renderer` chama `dm_core_get("snes")` e `load(dataDir, romPath)`.
+- [x] T014 [US1] Entrada do Yoshi na lista a partir da ROM presente (`LibraryModel`); Detalhe + Jogar + navegação reaproveitam o Shell (HomeView é genérico sobre `library.games`).
+- [x] T013a [US1] `Renderer`: textura/buffer no tamanho MÁX (512x480); a cada quadro consulta `framebuffer_desc` e envia a região corrente (trata hi-res do SNES sem recriar o núcleo).
+- [ ] T015 [US1] **Gate**: no iPhone, iniciar o Yoshi em ≤2 toques, jogável (incl. Super FX), e voltar estável; reabrir o Zelda 3 e confirmar sem regressão. *(Pendente CI + device + ROM na pasta `snes/`.)*
 
 **Checkpoint**: MVP — jogar o Yoshi's Island pelo DaveGames.
 
@@ -54,9 +54,9 @@
 
 **Goal**: o app mostra uma lista curada fixa — Zelda 3 (dedicado) e Yoshi's Island (SNES) — convivendo, cada um no seu núcleo.
 
-- [ ] T016 [US2] `GameCatalog.swift`: registro curado de jogos de SNES; cada `CuratedGame` declara título, coreId (`snes`) e a **identidade esperada da ROM** (sha1/crc32 + tamanho; tratar header de copiador de 512 bytes). Entrada inicial: Yoshi's Island (USA) de `rom_identity.txt`.
-- [ ] T017 [US2] Evoluir `LibraryModel`: entradas = Zelda 3 (núcleo dedicado) + os `CuratedGame` do catálogo (nesta entrega, Yoshi) — **do catálogo curado, não de varredura de pasta**. Saves independentes por jogo.
-- [ ] T018 [US2] UI: a lista mostra exatamente os jogos curados (Zelda + Yoshi), cada um iniciando pelo seu núcleo; a lista abre mesmo com a ROM do Yoshi ausente.
+- [~] T016 [US2] `GameCatalog` (em `GameCore.swift`): registro curado — Yoshi (coreId `snes`). Presença por nome/extensão feita. **Falta a identidade por hash** (sha1/crc32 + header de copiador) → segue em T020/FR-008 (status "ROM incorreta").
+- [x] T017 [US2] `LibraryModel`: entradas derivadas do catálogo curado (não varredura); Zelda (dedicado) + Yoshi (ROM em `snes/`); cria a pasta `snes/`; SRAM por jogo (bridge grava em `saves/<rom>.srm`).
+- [x] T018 [US2] UI curada: `HomeView` é genérico sobre `library.games` → mostra Zelda + Yoshi; a lista abre mesmo com a ROM ausente (Yoshi "Faltam dados" com orientação).
 
 **Checkpoint**: lista curada com os dois jogos, dois núcleos convivendo.
 

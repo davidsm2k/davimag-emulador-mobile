@@ -1,13 +1,14 @@
 import SwiftUI
 
-struct IdWrap: Identifiable { let id: String; init(_ i: String) { id = i } }
+// O que é preciso para lançar um jogo: o núcleo e, p/ emuladores, a ROM.
+struct PlaySpec: Identifiable { let id: String; let coreId: String; let contentPath: String? }
 
 struct RootView: View {
   @EnvironmentObject var settings: AppSettings
   @EnvironmentObject var library: LibraryModel
   @ObservedObject private var nav = MenuNav.shared
   @State private var detailId: String? = nil
-  @State private var playing: IdWrap? = nil
+  @State private var playing: PlaySpec? = nil
   @State private var showSettings = false
 
   var body: some View {
@@ -22,8 +23,9 @@ struct RootView: View {
       }
     }
     .animation(.easeInOut(duration: 0.25), value: detailId)
-    .fullScreenCover(item: $playing, onDismiss: { library.reload() }) { wrap in
-      GameHostView(coreId: wrap.id, dataDir: library.dataDir, exit: { playing = nil })
+    .fullScreenCover(item: $playing, onDismiss: { library.reload() }) { spec in
+      GameHostView(coreId: spec.coreId, dataDir: library.dataDir,
+                   contentPath: spec.contentPath, exit: { playing = nil })
         .environmentObject(settings)
     }
     .sheet(isPresented: $showSettings) {
@@ -45,6 +47,6 @@ struct RootView: View {
   private func startPlay(_ id: String) {
     guard let g = library.games.first(where: { $0.id == id }), g.ready else { return }
     detailId = nil
-    playing = IdWrap(id)
+    playing = PlaySpec(id: g.id, coreId: g.coreId, contentPath: g.contentPath)
   }
 }
