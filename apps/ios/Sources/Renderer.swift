@@ -112,6 +112,12 @@ final class Renderer: NSObject, MTKViewDelegate {
       if w > maxW { w = maxW }; if h > maxH { h = maxH }
       coreW = w; coreH = h
       texture.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: buffer, bytesPerRow: pitch)
+      // O conteúdo ocupa só a sub-região (w×h) da textura (maxW×maxH). Ajusta as
+      // coords de textura do quad p/ amostrar exatamente essa sub-região (senão o
+      // jogo aparece pequeno no canto, amostrando a textura inteira).
+      let u = Float(w) / Float(maxW), v = Float(h) / Float(maxH)
+      let tv: [Float] = [-1, 1, 0, 0,  -1, -1, 0, v,  1, 1, u, 0,  1, -1, u, v]
+      memcpy(vbuf.contents(), tv, MemoryLayout<Float>.stride * tv.count)
     }
 
     let dw = Double(view.drawableSize.width), dh = Double(view.drawableSize.height)
