@@ -9,26 +9,24 @@ Reaproveitável: qualquer core libretro GPL (SNES, NES, Mega Drive, GB…) pluga
 
 ## Estado
 
-Ponte **escrita, mas ainda INERTE**: não está no `project.yml` nem registrada em
-`core-abi/core_registry.c`. A `main`/CI seguem compilando só o zelda3 até o build
-do core ser ligado (evita quebrar a esteira enquanto a integração não fecha).
+Ponte **ligada ao build** (não mais inerte). Falta a **1ª validação no CI iOS** —
+esperam-se iterações de link até fechar.
 
-## Integração pendente (SDD-003 — T008/T010/T024)
+## Integração (feita — SDD-003 T008/T009/T009a/T010/T024)
 
 Core: submódulo `native/cores/snes/bsnes-mercury` (libretro, GPL, Super FX via
-`processor/gsu`, libco `aarch64`). Perfil travado: **balanced** (research R3).
+`processor/gsu`, libco `aarch64`). Perfil: **balanced** (research R3).
 
-Plano de build (decidido pela viabilidade do Makefile, que suporta `platform=ios-arm64`):
-
-1. **Compilar o core como biblioteca estática** no CI, via o Makefile dele:
-   `make -C native/cores/snes/bsnes-mercury platform=ios-arm64 PROFILE=balanced`
-   (produzir um `.a` arm64; ajustar STATIC_LINKING se o alvo iOS gerar `.dylib`).
-2. **Linkar** o `.a` no target DaveGames (xcodebuild/XcodeGen: `LIBRARY_SEARCH_PATHS`
-   + `-l`/`OTHER_LDFLAGS`), e adicionar `target-libretro` ao `HEADER_SEARCH_PATHS`.
-3. **Compilar a ponte** `native/cores/libretro-bridge/snes_core.c` no target.
-4. **Registrar** o núcleo: descomentar `dm_core_snes` em `core-abi/core_registry.c`.
-5. **AudioOut (T009a)**: o host deve tocar na taxa do core (`dm_core_snes_sample_rate()`,
-   SNES ≈ 32040 Hz) — reconfigurar/reamostrar.
+1. **Core como `.a`** no CI (`.github/workflows/ios-app.yml`), via o Makefile dele:
+   `make -C native/cores/snes/bsnes-mercury platform=ios-arm64 PROFILE=balanced STATIC_LINKING=1 TARGET=bsnes_mercury_balanced_libretro_ios.a`
+   (a regra de link vira `ar rcs` com `STATIC_LINKING=1`).
+2. **Link** no target DaveGames: `project.yml` → `OTHER_LDFLAGS` com a `.a` + `-lc++`;
+   `target-libretro` no `HEADER_SEARCH_PATHS`.
+3. **Ponte** `snes_core.c` compilada pelo target (`sources: ../../native/cores/libretro-bridge`).
+4. **Registro**: `dm_core_snes` listado em `core-abi/core_registry.c`.
+5. **AudioOut (T009a)**: o núcleo expõe a taxa pela vtable `audio_rate` (`snes_audio_rate`);
+   o `Renderer` lê e chama `AudioOut.start(sampleRate:)` (SNES ≈ 32040 Hz; o
+   `AVAudioEngine` reamostra p/ a saída).
 
 Validação: só no CI iOS (sem toolchain/Mac local). Na branch de feature, disparar
 pelo botão **Run workflow** (workflow_dispatch) do `ios-app.yml`.

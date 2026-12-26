@@ -28,8 +28,8 @@
 - [x] T007 **Core de SNES TRAVADO**: **bsnes2014 (bsnes-mercury) via libretro, perfil balanced** (GPL, Super FX, comprovado em iOS/ARM). Fallback: Mesen2. Snes9x/snesrecomp descartados por licença. Registrado em research R3. *Perf (60 fps) e forma de build permanecem gate em T008/T024/T025.*
 - [x] T008 Core como submódulo `native/cores/snes/bsnes-mercury` (libretro, GPL, Super FX via `processor/gsu`, libco `aarch64`); `libretro.h` vem de `target-libretro/`. Sem ROMs/BIOS no repo.
 - [x] T009 Ponte `native/cores/libretro-bridge/snes_core.c` expondo `const DmCore dm_core_snes`: `retro_init`/`load_game` (passa path+bytes), `get_system_av_info`→framebuffer_desc; conversão 0RGB1555/RGB565/XRGB8888→ARGB8888; `audio_sample_batch`→DmAudioSink; `input_state`←DmInputState (mapa SNES); SRAM load/save. *(Escrita; só compila/valida quando o build linkar o core — T024. Ainda INERTE.)*
-- [ ] T010 Registrar `dm_core_snes` em `core-abi/core_registry.c` (hoje comentado) — ligar junto com o build do core (T024), para não quebrar a esteira antes.
-- [ ] T009a `AudioOut` (host): tocar na taxa do core (`dm_core_snes_sample_rate()`, SNES ≈ 32040 Hz) — reconfigurar/reamostrar (o fluxo do zelda3 usa bloco fixo; o SNES difere). A ponte já expõe a taxa; falta o lado do host.
+- [x] T010 `dm_core_snes` registrado em `core-abi/core_registry.c` (junto com o build do core — T024).
+- [x] T009a `AudioOut` (host): `start(sampleRate:)` cria o nó na taxa do núcleo (via vtable `audio_rate`; NULL⇒44100; SNES⇒`snes_audio_rate()`); o `AVAudioEngine` reamostra p/ a saída. `Renderer` lê a taxa e passa. *(Pendente validação no CI/device.)*
 - [ ] T011 **Harness de desktop**: carregar a ROM do Yoshi, rodar alguns quadros, conferir pixels não-zero e áudio (isola núcleo/ponte da UI). Validar cena com Super FX.
 
 **Checkpoint**: Yoshi renderiza quadros corretos fora do app (prova do núcleo/ponte).
@@ -84,7 +84,7 @@
 
 ## Phase 6: Build/CI & Polish
 
-- [ ] T024 Integrar os fontes/lib do core de SNES no `apps/ios/project.yml` (XcodeGen) ou como lib estática/XCFramework pré-compilada no CI; build iOS no GitHub Actions/Codemagic.
+- [x] T024 Build integrado: passo no CI `ios-app.yml` compila o core como `.a` (`make platform=ios-arm64 PROFILE=balanced STATIC_LINKING=1`); `project.yml` linka a `.a` + `-lc++`, adiciona `target-libretro` ao header path e compila a ponte. *(Pendente 1ª validação no CI via workflow_dispatch; esperam-se iterações.)*
 - [ ] T025 [P] Desempenho: validar 60 fps no Yoshi (Super FX) no iPhone-alvo; se preciso, trocar perfil/variante do core.
 - [ ] T026 [P] Limites conhecidos: coprocessadores não suportados / regiões — mensagem clara.
 - [ ] T027 [P] Atualizar docs de topo (`docs/ARCHITECTURE.md`, `ROADMAP.md`, `DECISIONS.md`): multi-núcleo, núcleo emulador de SNES, snesrecomp fora por licença.

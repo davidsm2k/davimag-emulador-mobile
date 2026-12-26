@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 
 // --- estado global (nucleo libretro e de instancia unica) ---
 static int  s_fmt    = RETRO_PIXEL_FORMAT_0RGB1555; // default do libretro
@@ -215,8 +216,8 @@ static void snes_unload(void) {
   retro_deinit();
 }
 
-// Taxa de amostragem do nucleo (para o host configurar o AudioOut — T009a).
-double dm_core_snes_sample_rate(void) { return s_sample_rate; }
+// Taxa de amostragem do nucleo (Hz) p/ o host configurar o AudioOut (T009a).
+static double snes_audio_rate(void) { return s_sample_rate; }
 
 const DmCore dm_core_snes = {
   .info             = { "snes", "Super Nintendo (bsnes-mercury)" },
@@ -226,4 +227,5 @@ const DmCore dm_core_snes = {
   .set_input        = snes_set_input,
   .run_frame        = snes_run_frame,
   .unload           = snes_unload,
+  .audio_rate       = snes_audio_rate,
 };

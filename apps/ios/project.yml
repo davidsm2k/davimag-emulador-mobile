@@ -18,7 +18,11 @@ settings:
     HEADER_SEARCH_PATHS:
       - "$(SRCROOT)/../../native/core-abi"
       - "$(SRCROOT)/../../native/cores/zelda3"
+      - "$(SRCROOT)/../../native/cores/snes/bsnes-mercury/target-libretro"
       - "$(SRCROOT)/../../third_party/SDL/include"
+    OTHER_LDFLAGS:
+      - "-lc++"
+      - "$(SRCROOT)/../../native/cores/snes/bsnes-mercury/bsnes_mercury_balanced_libretro_ios.a"
     INFOPLIST_FILE: "Info.plist"
 targets:
   DaveGames:
@@ -39,3 +43,6 @@ targets:
       - path: ../../native/cores/zelda3/third_party/opus-1.3.1-stripped/opus_decoder_amalgam.c
       - path: ../../native/cores/zelda3-adapter
       - path: ../../native/core-abi/core_registry.c
+      - path: ../../native/cores/libretro-bridge
+        excludes:
+          - "README.md"

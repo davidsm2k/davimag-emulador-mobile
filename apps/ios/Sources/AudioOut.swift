@@ -16,10 +16,12 @@ final class AudioOut {
 
   init() { ring = [Int16](repeating: 0, count: cap) }
 
-  func start() {
+  func start(sampleRate: Double = 44100) {
     lock.lock(); let on = running; lock.unlock()
     if on { return }
-    guard let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate,
+    // Formato do nó na taxa do núcleo (SNES ~32040; zelda3 44100); o AVAudioEngine
+    // reamostra do nó para a saída do hardware. O ring buffer é dimensionado com folga.
+    guard let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate,
                                   channels: 2, interleaved: false) else { return }
     let node = AVAudioSourceNode(format: fmt) { [weak self] _, _, frameCount, abl -> OSStatus in
       guard let self = self else { return noErr }
@@ -49,7 +51,7 @@ final class AudioOut {
       try sess.setActive(true)
       try engine.start()
       lock.lock(); running = true; lock.unlock()
-      dlog("audio: engine iniciado (44100 stereo)")
+      dlog("audio: engine iniciado (\(Int(sampleRate)) Hz stereo)")
     } catch {
       dlog("audio: falha ao iniciar \(error)")
     }
