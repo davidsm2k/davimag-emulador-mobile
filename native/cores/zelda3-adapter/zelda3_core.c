@@ -75,7 +75,8 @@ static int adapter_load_assets(void) {
   return 0;
 }
 
-int dm_core_init(const char *data_dir) {
+static int z3_load(const char *data_dir, const char *content_path) {
+  (void)content_path;  // zelda3 e nucleo dedicado: ignora content_path
   // O nucleo do zelda3 e de instancia unica e com estado global; reinicializar
   // sobre um estado ja montado vaza memoria e pode travar. Inicializamos uma
   // vez e, nas aberturas seguintes, apenas retomamos o nucleo ja vivo.
@@ -111,13 +112,13 @@ int dm_core_init(const char *data_dir) {
   return 0;
 }
 
-void dm_core_info(DmCoreInfo *o) { o->id = "zelda3"; o->name = "The Legend of Zelda: A Link to the Past"; }
+// (a identificacao do nucleo agora e o campo .info da struct DmCore no fim do arquivo)
 
-void dm_core_framebuffer_desc(DmFramebufferDesc *o) {
+static void z3_framebuffer_desc(DmFramebufferDesc *o) {
   o->width = g_snes_width; o->height = g_snes_height; o->format = DM_PIXELFORMAT_ARGB8888;
 }
 
-void dm_core_set_input(const DmInputState *in) {
+static void z3_set_input(const DmInputState *in) {
   uint16 m = 0;
   if (in->a) m |= kJoypadL_A; if (in->x) m |= kJoypadL_X;
   if (in->l) m |= kJoypadL_L; if (in->r) m |= kJoypadL_R;
@@ -128,7 +129,7 @@ void dm_core_set_input(const DmInputState *in) {
   s_input = m;
 }
 
-int dm_core_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
+static int z3_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
   // Entrega o input na ordem crua (invertida), pois o jogo re-inverte internamente.
   ZeldaRunFrame((int)dm_reverse16(s_input));
 
@@ -151,8 +152,8 @@ int dm_core_run_frame(void *pixels, int pitch, DmAudioSink audio, void *user) {
   return 0;
 }
 
-void dm_core_deinit(void) {
-  // Mantemos o nucleo vivo entre aberturas (ver dm_core_init). Apenas
+static void z3_deinit(void) {
+  // Mantemos o nucleo vivo entre aberturas (ver z3_load). Apenas
   // persistimos o save; nao desmontamos o estado global.
   if (s_initialized) ZeldaWriteSram();
 }
@@ -161,3 +162,16 @@ void dm_core_deinit(void) {
 MemBlk FindInAssetArray(int asset, int idx) {
   return FindIndexInMemblk((MemBlk){ g_asset_ptrs[asset], g_asset_sizes[asset] }, idx);
 }
+
+// --- vtable do nucleo (core-abi multi-nucleo) ---
+// Exposta ao host e ao registro (core-abi/core_registry.c). zelda3 e um
+// nucleo DEDICADO: caps = 0 (nao exige content/ROM).
+const DmCore dm_core_zelda3 = {
+  .info             = { "zelda3", "The Legend of Zelda: A Link to the Past" },
+  .caps             = 0,
+  .load             = z3_load,
+  .framebuffer_desc = z3_framebuffer_desc,
+  .set_input        = z3_set_input,
+  .run_frame        = z3_run_frame,
+  .unload           = z3_deinit,
+};

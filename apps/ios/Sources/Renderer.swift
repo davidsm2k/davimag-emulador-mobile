@@ -2,6 +2,12 @@ import MetalKit
 
 final class Renderer: NSObject, MTKViewDelegate {
   var dataDir: String = ""
+  // Nucleo selecionado (core-abi multi-nucleo). Default zelda3 p/ compatibilidade.
+  var coreId: String = "zelda3"
+  // Conteudo/ROM p/ nucleos emuladores (DM_CORE_CAP_CONTENT); nil p/ dedicados.
+  var contentPath: String? = nil
+
+  private var core: UnsafePointer<DmCore>?
   private var device: MTLDevice!
   private var queue: MTLCommandQueue?
   private var pipeline: MTLRenderPipelineState?
@@ -16,17 +22,26 @@ final class Renderer: NSObject, MTKViewDelegate {
   private var logged = false
 
   func setup(view: MTKView) {
-    dlog("setup: inicio")
+    dlog("setup: inicio (core=\(coreId))")
     guard let dev = view.device ?? MTLCreateSystemDefaultDevice() else { dlog("setup: SEM MTLDevice"); return }
     device = dev; view.device = dev
     guard let q = device.makeCommandQueue() else { dlog("setup: sem commandQueue"); return }
     queue = q
 
+    guard let c = dm_core_get(coreId) else { dlog("setup: nucleo '\(coreId)' nao encontrado no registro"); return }
+    core = c
+
     let docs = dataDir.isEmpty ? CoreSetup.documentsDir() : dataDir
-    let r = docs.withCString { dm_core_init($0) }
-    dlog("setup: dm_core_init => \(r)")
+    let load = c.pointee.load!
+    let r: Int32
+    if let content = contentPath {
+      r = docs.withCString { d in content.withCString { p in load(d, p) } }
+    } else {
+      r = docs.withCString { d in load(d, nil) }
+    }
+    dlog("setup: \(coreId).load => \(r)")
     if r == 0 {
-      var d = DmFramebufferDesc(); dm_core_framebuffer_desc(&d)
+      var d = DmFramebufferDesc(); c.pointee.framebuffer_desc!(&d)
       coreW = Int(d.width); coreH = Int(d.height); started = true
     }
     if coreW <= 0 { coreW = 256 }
@@ -61,7 +76,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 
   func teardown() {
     AudioOut.shared.stop()
-    if started { dm_core_deinit(); started = false; dlog("teardown: core encerrado") }
+    if started, let c = core { c.pointee.unload!(); started = false; dlog("teardown: core encerrado") }
     if let b = buffer { free(b); buffer = nil }
   }
 
@@ -79,10 +94,10 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     rpd.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1)
 
-    if started, let buffer = buffer {
+    if started, let c = core, let buffer = buffer {
       var inp = gInput
-      dm_core_set_input(&inp)
-      _ = dm_core_run_frame(buffer, Int32(pitch), davimagAudioSink, nil)
+      c.pointee.set_input!(&inp)
+      _ = c.pointee.run_frame!(buffer, Int32(pitch), davimagAudioSink, nil)
       texture.replace(region: MTLRegionMake2D(0, 0, coreW, coreH), mipmapLevel: 0, withBytes: buffer, bytesPerRow: pitch)
     }
 
