@@ -28,6 +28,10 @@ struct SettingsView: View {
           group("Sobre", p) {
             infoRow("Versão", "0.1 (MVP)", p); Divider().background(p.stroke)
             infoRow("Licença", "GPL-3.0", p)
+            if let exp = Provisioning.expiryText() {
+              Divider().background(p.stroke)
+              infoRow("Assinatura", exp, p)
+            }
           }
         }
       }

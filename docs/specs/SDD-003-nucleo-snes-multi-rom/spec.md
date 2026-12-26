@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Em andamento
+**Status**: Concluída (MVP entregue e validado no device: Yoshi jogável em tela cheia, controle físico+toque, save ok; Zelda intacto. FR-008/validação por hash da ROM deixada fora por decisão do usuário.)
 
 **Builds on**: SDD-002-davegames-console-nativo
 

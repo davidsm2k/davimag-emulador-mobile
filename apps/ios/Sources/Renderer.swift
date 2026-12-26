@@ -22,6 +22,8 @@ final class Renderer: NSObject, MTKViewDelegate {
   private var started = false
   private var ready = false
   private var logged = false
+  private var frames = 0                                   // medição de fps (T025)
+  private var fpsT0: CFAbsoluteTime = CFAbsoluteTimeGetCurrent()
 
   func setup(view: MTKView) {
     dlog("setup: inicio (core=\(coreId))")
@@ -93,6 +95,14 @@ final class Renderer: NSObject, MTKViewDelegate {
     guard let rpd = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
           let cb = queue?.makeCommandBuffer() else { return }
     rpd.colorAttachments[0].loadAction = .clear
+
+    // Medição de fps (T025): loga a taxa real ~a cada 2s em davimag.log.
+    frames += 1
+    let fnow = CFAbsoluteTimeGetCurrent()
+    if fnow - fpsT0 >= 2.0 {
+      dlog(String(format: "fps: %.1f (%dx%d)", Double(frames) / (fnow - fpsT0), coreW, coreH))
+      frames = 0; fpsT0 = fnow
+    }
 
     guard ready, let pipeline = pipeline, let texture = texture, let vbuf = vbuf else {
       rpd.colorAttachments[0].clearColor = MTLClearColorMake(0.05, 0.08, 0.20, 1)

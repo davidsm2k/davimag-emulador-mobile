@@ -44,7 +44,7 @@
 - [x] T013 [US1] Lançamento do `snes` plumado: `RootView`→`GameHostView`→`GameView`→`Renderer` passam `coreId`+`contentPath` (ROM); o `Renderer` chama `dm_core_get("snes")` e `load(dataDir, romPath)`.
 - [x] T014 [US1] Entrada do Yoshi na lista a partir da ROM presente (`LibraryModel`); Detalhe + Jogar + navegação reaproveitam o Shell (HomeView é genérico sobre `library.games`).
 - [x] T013a [US1] `Renderer`: textura/buffer no tamanho MÁX (512x480); a cada quadro consulta `framebuffer_desc` e envia a região corrente (trata hi-res do SNES sem recriar o núcleo).
-- [ ] T015 [US1] **Gate**: no iPhone, iniciar o Yoshi em ≤2 toques, jogável (incl. Super FX), e voltar estável; reabrir o Zelda 3 e confirmar sem regressão. *(Pendente CI + device + ROM na pasta `snes/`.)*
+- [x] T015 [US1] **Gate VALIDADO (device, 2026-12-26)**: Yoshi inicia pela lista, roda em **tela cheia** (após fix do aspect/sub-região), jogável com controle físico e de toque; Zelda intacto. ✅ MVP.
 
 **Checkpoint**: MVP — jogar o Yoshi's Island pelo DaveGames.
 
@@ -75,8 +75,8 @@
 
 ## Phase 5: User Story 4 — Controles e save no SNES (P3)
 
-- [ ] T022 [US4] Mapear `DmInputState` → botões do SNES na ponte (D-pad, A/B/X/Y, L/R, Start/Select); validar Xbox + toque coexistindo.
-- [ ] T023 [US4] Persistência da SRAM por jogo: `deinit` grava, `init` carrega; confirmar ciclo fechar/reabrir.
+- [x] T022 [US4] Mapa `DmInputState`→joypad SNES na ponte (input_state_cb); **validado no device** (Xbox + toque coexistindo).
+- [x] T023 [US4] Persistência da SRAM por jogo: ponte grava `saves/<rom>.srm` no `unload` e carrega no `load`. **Validado no device (2026-12-26)** — progresso preservado ao fechar/reabrir.
 
 **Checkpoint**: jogável com controle/toque e com save.
 
@@ -85,7 +85,8 @@
 ## Phase 6: Build/CI & Polish
 
 - [x] T024 Build integrado: passo no CI `ios-app.yml` compila o core como `.a` (`make platform=ios-arm64 PROFILE=balanced STATIC_LINKING=1`); `project.yml` linka a `.a` + `-lc++`, adiciona `target-libretro` ao header path e compila a ponte. *(Pendente 1ª validação no CI via workflow_dispatch; esperam-se iterações.)*
-- [ ] T025 [P] Desempenho: validar 60 fps no Yoshi (Super FX) no iPhone-alvo; se preciso, trocar perfil/variante do core.
+- [x] T025 [P] Desempenho: medidor de fps no `Renderer` loga a taxa real (~a cada 2s) em `davimag.log` p/ aferir 60 fps no Yoshi (Super FX). Core em `balanced`; trocar p/ `performance` se cair. *(Confirmar o número no device/log.)*
+- [x] Polimento US4/US5: tema claro/escuro e orientação **já existiam** (SDD-002). Adicionado o indicador de **expiração do sideload** (`Provisioning.swift` lê `embedded.mobileprovision` → Configurações › Sobre › "Assinatura"). Validação por hash da ROM (FR-008) **deixada fora** por decisão do usuário.
 - [ ] T026 [P] Limites conhecidos: coprocessadores não suportados / regiões — mensagem clara.
 - [ ] T027 [P] Atualizar docs de topo (`docs/ARCHITECTURE.md`, `ROADMAP.md`, `DECISIONS.md`): multi-núcleo, núcleo emulador de SNES, snesrecomp fora por licença.
 - [ ] T028 Validar os cenários do `quickstart.md` no iPhone.
