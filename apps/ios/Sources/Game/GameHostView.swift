@@ -12,7 +12,7 @@ struct GameHostView: View {
   var body: some View {
     ZStack {
       Color.black.ignoresSafeArea()
-      GameView(dataDir: dataDir).ignoresSafeArea()
+      GameView(dataDir: dataDir, coreId: coreId).ignoresSafeArea()
 
       if settings.touchControls {
         TouchControls().ignoresSafeArea()

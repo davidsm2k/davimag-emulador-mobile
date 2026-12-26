@@ -3,6 +3,8 @@ import MetalKit
 
 struct GameView: UIViewRepresentable {
   let dataDir: String
+  var coreId: String = "zelda3"
+  var contentPath: String? = nil
 
   func makeCoordinator() -> Renderer { Renderer() }
 
@@ -19,6 +21,8 @@ struct GameView: UIViewRepresentable {
     v.isUserInteractionEnabled = false
     v.delegate = context.coordinator
     context.coordinator.dataDir = dataDir
+    context.coordinator.coreId = coreId
+    context.coordinator.contentPath = contentPath
     context.coordinator.setup(view: v)
     return v
   }
