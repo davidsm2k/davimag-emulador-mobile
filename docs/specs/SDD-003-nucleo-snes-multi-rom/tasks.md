@@ -10,26 +10,26 @@
 
 **⚠️ CRÍTICO**: nenhuma user story começa antes desta fase. Gate: o Zelda 3 roda exatamente como hoje.
 
-> **Status (2026-12-26): código da Fase 0 escrito (T001–T005).** Build/validação ainda não rodou localmente (máquina sem toolchain C/C++ e sem Mac) — a verificação ocorre no CI iOS. O gate T006 permanece ABERTO até o CI compilar e o Zelda 3 rodar sem regressão.
+> **Status (2026-12-26): Fase 0 CONCLUÍDA.** Código T001–T005 escrito; CI iOS compilou verde; testado no iPhone — o Zelda 3 roda normalmente (sem regressão). Gate T006 fechado.
 
 - [x] T001 Evoluir `native/core-abi/core.h`: struct `DmCore` (vtable: **`load(data_dir, content_path)`**/framebuffer_desc/set_input/run_frame/**`unload`**), campo **`caps` (DM_CORE_CAP_CONTENT)** e registro (`dm_core_get`/`dm_core_count`/`dm_core_at`). Tipos existentes mantidos. *(Nomes `load`/`unload` em vez de `init`/`deinit` — palavras reservadas do Swift.)*
 - [x] T002 `native/cores/zelda3-adapter/zelda3_core.c`: funções entry agora `static` (`z3_load`/`z3_framebuffer_desc`/`z3_set_input`/`z3_run_frame`/`z3_deinit`); expõe `const DmCore dm_core_zelda3` (caps=0). Comportamento inalterado.
 - [x] T003 `native/core-abi/core_registry.c`: lista estática dos núcleos; `dm_core_get`/`dm_core_count`/`dm_core_at`.
 - [x] T004 `apps/ios/Sources/Renderer.swift`: resolve `dm_core_get(coreId)` e chama pela vtable (`load`/`framebuffer_desc`/`set_input`/`run_frame`/`unload`); `coreId`/`contentPath` propagados por `GameView`/`GameHostView`.
 - [x] T005 `apps/ios/project.yml`: inclui `core_registry.c` no target. (Bridging-Header.h não precisou mudar — já inclui `core.h`.)
-- [ ] T006 **Gate de não-regressão**: build no CI iOS e rodar o Zelda 3 confirmando que continua jogável (não executável localmente; pendente de CI).
+- [x] T006 **Gate de não-regressão**: CI iOS compilou verde + testado no iPhone (2026-12-26) — Zelda 3 roda normalmente, sem regressão.
 
-**Checkpoint**: base multi-núcleo escrita; falta o gate de build/CI (T006) para fechar a fase.
+**Checkpoint**: ✅ base multi-núcleo pronta e validada; Zelda 3 intacto.
 
 ---
 
 ## Phase 1: Ponte libretro + core de SNES (Fundacional para as user stories)
 
 - [x] T007 **Core de SNES TRAVADO**: **bsnes2014 (bsnes-mercury) via libretro, perfil balanced** (GPL, Super FX, comprovado em iOS/ARM). Fallback: Mesen2. Snes9x/snesrecomp descartados por licença. Registrado em research R3. *Perf (60 fps) e forma de build permanecem gate em T008/T024/T025.*
-- [ ] T008 Trazer o core ao repo como submódulo ou fontes em `native/cores/snes/` (sem ROMs/BIOS). Adicionar `libretro.h`.
-- [ ] T009 Implementar `native/cores/libretro-bridge/` expondo `const DmCore dm_core_snes`: `retro_init`/`load_game`, `get_system_av_info` → framebuffer_desc; conversão de pixel (RGB565/XRGB8888 → ARGB8888); `audio_sample_batch` → DmAudioSink; `input_state` ← DmInputState (mapa SNES).
-- [ ] T010 Registrar `dm_core_snes` no registro de núcleos (T003).
-- [ ] T009a `AudioOut`/ponte: tratar a taxa de amostragem do núcleo libretro (SNES ≈ 32040 Hz) — reconfigurar o `AudioOut` para a taxa do `system_av_info` ou reamostrar para a taxa do host (o fluxo do zelda3 usa bloco fixo; o SNES difere).
+- [x] T008 Core como submódulo `native/cores/snes/bsnes-mercury` (libretro, GPL, Super FX via `processor/gsu`, libco `aarch64`); `libretro.h` vem de `target-libretro/`. Sem ROMs/BIOS no repo.
+- [x] T009 Ponte `native/cores/libretro-bridge/snes_core.c` expondo `const DmCore dm_core_snes`: `retro_init`/`load_game` (passa path+bytes), `get_system_av_info`→framebuffer_desc; conversão 0RGB1555/RGB565/XRGB8888→ARGB8888; `audio_sample_batch`→DmAudioSink; `input_state`←DmInputState (mapa SNES); SRAM load/save. *(Escrita; só compila/valida quando o build linkar o core — T024. Ainda INERTE.)*
+- [ ] T010 Registrar `dm_core_snes` em `core-abi/core_registry.c` (hoje comentado) — ligar junto com o build do core (T024), para não quebrar a esteira antes.
+- [ ] T009a `AudioOut` (host): tocar na taxa do core (`dm_core_snes_sample_rate()`, SNES ≈ 32040 Hz) — reconfigurar/reamostrar (o fluxo do zelda3 usa bloco fixo; o SNES difere). A ponte já expõe a taxa; falta o lado do host.
 - [ ] T011 **Harness de desktop**: carregar a ROM do Yoshi, rodar alguns quadros, conferir pixels não-zero e áudio (isola núcleo/ponte da UI). Validar cena com Super FX.
 
 **Checkpoint**: Yoshi renderiza quadros corretos fora do app (prova do núcleo/ponte).

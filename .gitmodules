@@ -1,3 +1,6 @@
 [submodule "native/cores/zelda3"]
 	path = native/cores/zelda3
 	url = https://github.com/davidsm2k/zelda3.git
+[submodule "native/cores/snes/bsnes-mercury"]
+	path = native/cores/snes/bsnes-mercury
+	url = https://github.com/libretro/bsnes-mercury.git
