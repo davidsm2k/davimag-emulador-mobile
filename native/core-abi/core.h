@@ -64,6 +64,10 @@ typedef struct DmCore {
 
   // Encerra; persiste save.
   void (*unload)(void);
+
+  // Taxa de amostragem (Hz) do audio que o core entrega ao DmAudioSink.
+  // Pode ser NULL -> o host assume 44100. (zelda3 = 44100; SNES ~32040.)
+  double (*audio_rate)(void);
 } DmCore;
 
 // --- Registro dos nucleos compilados no build ---

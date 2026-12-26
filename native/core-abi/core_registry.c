@@ -5,12 +5,11 @@
 #include <string.h>
 
 extern const DmCore dm_core_zelda3;   // native/cores/zelda3-adapter/zelda3_core.c
-// Futuro (SDD-003 Fase 1): nucleo emulador de SNES via ponte libretro.
-// extern const DmCore dm_core_snes;
+extern const DmCore dm_core_snes;     // native/cores/libretro-bridge/snes_core.c (bsnes-mercury)
 
 static const DmCore *const k_cores[] = {
   &dm_core_zelda3,
-  // &dm_core_snes,
+  &dm_core_snes,
 };
 
 int dm_core_count(void) {

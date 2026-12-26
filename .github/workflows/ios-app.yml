@@ -27,6 +27,17 @@ jobs:
       - name: Headers do SDL (config.h do zelda3 usa SDL_keycode.h)
         run: git clone --depth 1 -b release-2.30.9 https://github.com/libsdl-org/SDL third_party/SDL
 
+      - name: Compilar o core de SNES (bsnes-mercury) como static lib arm64
+        run: >
+          make -C native/cores/snes/bsnes-mercury
+          platform=ios-arm64 PROFILE=balanced STATIC_LINKING=1
+          TARGET=bsnes_mercury_balanced_libretro_ios.a -j3
+
+      - name: Conferir a static lib do core
+        run: |
+          ls -la native/cores/snes/bsnes-mercury/bsnes_mercury_balanced_libretro_ios.a
+          lipo -info native/cores/snes/bsnes-mercury/bsnes_mercury_balanced_libretro_ios.a || true
+
       - name: Gerar o projeto Xcode
         working-directory: apps/ios
         run: xcodegen generate

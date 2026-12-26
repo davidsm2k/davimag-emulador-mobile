@@ -47,7 +47,9 @@ final class Renderer: NSObject, MTKViewDelegate {
     if coreW <= 0 { coreW = 256 }
     if coreH <= 0 { coreH = 224 }
     pitch = coreW * 4
-    dlog("setup: core \(coreW)x\(coreH) started=\(started)")
+    // Taxa de áudio do núcleo (vtable; NULL => 44100). SNES ~32040; o AVAudioEngine reamostra.
+    let audioRate = c.pointee.audio_rate.map { $0() } ?? 44100.0
+    dlog("setup: core \(coreW)x\(coreH) started=\(started) audio=\(Int(audioRate))Hz")
 
     let bytes = pitch * (coreH + 8)
     buffer = malloc(bytes)
@@ -71,7 +73,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 
     ready = (pipeline != nil && texture != nil && vbuf != nil && buffer != nil)
     dlog("setup: ready=\(ready)")
-    if ready { AudioOut.shared.start() }
+    if ready { AudioOut.shared.start(sampleRate: audioRate) }
   }
 
   func teardown() {
